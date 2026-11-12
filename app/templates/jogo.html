@@ -18,6 +18,7 @@
   <button type="button" class="aba" role="tab" data-aba="colecao" aria-selected="false">
     🌳 Coleção <span class="selo" id="selo-colecao" hidden></span>
   </button>
+  <button type="button" class="aba" role="tab" data-aba="loja" aria-selected="false">🛒 Loja</button>
 </nav>
 
 <section class="cenario" id="aba-vaso" role="tabpanel">
@@ -27,7 +28,20 @@
     <p class="descricao-estagio" id="descricao-estagio">{{ estado.estagio.descricao }}</p>
   </div>
 
-  <button type="button" class="planta" id="planta" aria-label="Regar o {{ planta.nome }}">
+  <div class="painel-necessidades" id="necessidades" aria-label="Necessidades da planta">
+    {% for n in estado.necessidades %}
+    <div class="necessidade" data-necessidade="{{ n.id }}">
+      <span class="necessidade-nome">{{ n.icone }} {{ n.nome }}</span>
+      <div class="barra-necessidade" role="progressbar" aria-label="{{ n.nome }}"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ n.valor | round | int }}">
+        <div class="barra-necessidade-preenchida" style="width: {{ n.valor }}%"></div>
+      </div>
+      <span class="necessidade-valor">{{ n.valor | round | int }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <button type="button" class="planta" id="planta" aria-label="Clicar no {{ planta.nome }} para ele crescer">
     <span class="area-planta">
       <img src="{{ estado.estagio.imagem }}" alt="{{ estado.estagio.nome }}" class="estagio-img" id="estagio-img">
     </span>
@@ -41,7 +55,17 @@
     </div>
     <p class="texto-progresso" id="texto-progresso"></p>
   </div>
-  <p class="dica-jogo" id="dica-jogo">Clique na planta para regar 💧</p>
+  <p class="dica-jogo" id="dica-jogo">Clique na planta para ela crescer 🌱</p>
+
+  <div class="cuidados" id="cuidados">
+    {% for c in estado.cuidados %}
+    <button type="button" class="botao botao-cuidado" data-cuidado="{{ c.id }}">
+      <span>{{ c.icone }} {{ c.nome }}</span>
+      <span class="recarga" hidden></span>
+    </button>
+    {% endfor %}
+  </div>
+  <p class="aviso aviso-vaso" id="aviso-vaso" role="status" hidden></p>
 </section>
 
 <section class="colecao" id="aba-colecao" role="tabpanel" hidden>
@@ -51,6 +75,29 @@
   </p>
   <div class="grade-arvores" id="grade-arvores"></div>
 </section>
+
+<section class="loja" id="aba-loja" role="tabpanel" hidden>
+  <p class="loja-intro">Use as moedas das colheitas para melhorar o seu açaizal.</p>
+  <p class="aviso" id="aviso-loja" role="status" hidden></p>
+  <div class="grade-loja" id="grade-loja">
+    {% for m in loja.melhorias %}
+    <article class="cartao-melhoria"><h2 class="melhoria-nome">{{ m.icone }} {{ m.nome }}</h2></article>
+    {% endfor %}
+  </div>
+</section>
+
+<template id="modelo-melhoria">
+  <article class="cartao-melhoria">
+    <h2 class="melhoria-nome"></h2>
+    <p class="melhoria-nivel"></p>
+    <p class="melhoria-descricao"></p>
+    <details class="melhoria-educativo">
+      <summary>Você sabia?</summary>
+      <p></p>
+    </details>
+    <button type="button" class="botao botao-comprar"></button>
+  </article>
+</template>
 
 <template id="modelo-arvore">
   <article class="cartao-arvore">
@@ -65,6 +112,7 @@
 
 <script id="estado-inicial" type="application/json">{{ estado | tojson }}</script>
 <script id="colecao-inicial" type="application/json">{{ colecao | tojson }}</script>
+<script id="loja-inicial" type="application/json">{{ loja | tojson }}</script>
 
 <div class="modal" id="modal-colheita" hidden>
   <div class="modal-fundo" data-fechar></div>
@@ -88,6 +136,8 @@
     <p id="livro-descricao"></p>
     <h3>Como plantar</h3>
     <ol id="livro-como-plantar"></ol>
+    <h3>Do que o açaí precisa</h3>
+    <ul id="livro-necessidades" class="lista-necessidades"></ul>
     <h3>Etapas de crescimento</h3>
     <ol id="livro-estagios" class="lista-estagios"></ol>
     <h3>Cultura paraense</h3>

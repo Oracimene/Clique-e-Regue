@@ -1,6 +1,13 @@
 (() => {
   const lerJSON = (id) => JSON.parse(document.getElementById(id).textContent);
 
+  // Elementos e estado da loja ficam no topo: as moedas são compartilhadas
+  // entre coleção e loja e são atualizadas antes de a loja ser desenhada.
+  const gradeLoja = document.getElementById("grade-loja");
+  const modeloMelhoria = document.getElementById("modelo-melhoria");
+  const avisoLoja = document.getElementById("aviso-loja");
+  let loja = lerJSON("loja-inicial");
+
   async function postJSON(url, corpo) {
     const resp = await fetch(url, {
       method: "POST",
@@ -28,6 +35,7 @@
       document.getElementById(`aba-${aba.dataset.aba}`).hidden = !ativa;
     });
     if (nome === "colecao") carregarColecao();
+    if (nome === "loja") carregarLoja();
   }
 
   abas.forEach((aba) => aba.addEventListener("click", () => mostrarAba(aba.dataset.aba)));
@@ -41,8 +49,52 @@
   const barra = document.getElementById("barra-progresso");
   const preenchida = document.getElementById("barra-preenchida");
   const textoProgresso = document.getElementById("texto-progresso");
+  const dica = document.getElementById("dica-jogo");
+  const avisoVaso = document.getElementById("aviso-vaso");
+  const botoesCuidado = document.querySelectorAll("[data-cuidado]");
 
   let estado = lerJSON("estado-inicial");
+
+  function avisarVaso(texto, erro = false) {
+    avisoVaso.textContent = texto;
+    avisoVaso.classList.toggle("erro", erro);
+    avisoVaso.hidden = !texto;
+  }
+
+  const zerada = () => estado.necessidades.find((n) => n.valor <= 0);
+
+  // Barras de água, luz e nutrientes, botões de cuidado e a dica embaixo da planta.
+  function renderizarNecessidades() {
+    estado.necessidades.forEach((n) => {
+      const linha = document.querySelector(`[data-necessidade="${n.id}"]`);
+      if (!linha) return;
+      const valor = Math.round(n.valor);
+      linha.querySelector(".barra-necessidade-preenchida").style.width = `${n.valor}%`;
+      linha.querySelector(".barra-necessidade").setAttribute("aria-valuenow", String(valor));
+      linha.querySelector(".necessidade-valor").textContent = `${valor}%`;
+      linha.classList.toggle("baixa", n.valor < estado.limites.baixo);
+      linha.classList.toggle("vazia", n.valor <= 0);
+    });
+
+    estado.cuidados.forEach((c) => {
+      const botao = document.querySelector(`[data-cuidado="${c.id}"]`);
+      if (!botao) return;
+      const recarga = botao.querySelector(".recarga");
+      botao.disabled = c.restante > 0;
+      recarga.hidden = c.restante <= 0;
+      recarga.textContent = `${c.restante}s`;
+    });
+
+    const falta = zerada();
+    botaoPlanta.classList.toggle("murcha", Boolean(falta));
+    if (falta) {
+      dica.textContent = `${falta.icone} ${falta.nome} acabou! Cuide da planta para ela voltar a crescer.`;
+    } else if (estado.bem_cuidada) {
+      dica.textContent = `Planta bem cuidada: cada clique vale +${estado.ganho_por_clique} 🌱`;
+    } else {
+      dica.textContent = `Clique na planta para ela crescer (+${estado.ganho_por_clique} 🌱). Mantenha tudo acima de ${estado.limites.bem_cuidada}% para ganhar bônus!`;
+    }
+  }
 
   function renderizarPlantio(novo, avancou = false) {
     estado = novo;
@@ -56,6 +108,7 @@
     barra.setAttribute("aria-valuemax", String(estado.necessario));
     barra.setAttribute("aria-valuenow", String(estado.progresso));
     textoProgresso.textContent = `${estado.progresso} / ${estado.necessario}`;
+    renderizarNecessidades();
 
     if (avancou) {
       botaoPlanta.classList.remove("cresceu");
@@ -64,20 +117,25 @@
     }
   }
 
-  function mostrarGota(evento) {
+  function mostrarGota(evento, texto) {
     const gota = document.createElement("span");
     gota.className = "gota";
-    gota.textContent = "+1 💧";
+    gota.textContent = texto;
     gota.style.left = `${evento.clientX}px`;
     gota.style.top = `${evento.clientY}px`;
     document.body.appendChild(gota);
     gota.addEventListener("animationend", () => gota.remove());
   }
 
-  async function regar() {
-    const { ok, dados } = await postJSON("/api/plantio/acao", { acao: "regar" });
+  async function clicarPlanta() {
+    const { ok, dados } = await postJSON("/api/plantio/acao", { acao: "clicar" });
     renderizarPlantio(dados.estado, ok && dados.avancou);
-    if (ok && dados.nova_arvore) {
+    if (!ok) {
+      avisarVaso(dados.erro, true);
+      return;
+    }
+    if (!avisoVaso.classList.contains("erro")) avisarVaso("");
+    if (dados.nova_arvore) {
       avisar("🌳 Seu açaizeiro começou a produzir frutos e foi para a Coleção! Uma nova semente foi plantada no vaso.");
       mostrarAba("colecao");
     }
@@ -87,9 +145,36 @@
   // nunca receber duas ações sobre o mesmo estado ao mesmo tempo.
   let fila = Promise.resolve();
   botaoPlanta.addEventListener("click", (evento) => {
-    mostrarGota(evento);
-    fila = fila.then(regar).catch((err) => console.error(err));
+    if (!zerada()) mostrarGota(evento, `+${estado.ganho_por_clique} 🌱`);
+    fila = fila.then(clicarPlanta).catch((err) => console.error(err));
   });
+
+  // ---------- Ações de cuidado ----------
+  async function fazerCuidado(id) {
+    const { ok, dados } = await postJSON("/api/plantio/cuidado", { cuidado: id });
+    renderizarPlantio(dados.estado);
+    avisarVaso(ok ? "" : dados.erro, !ok);
+  }
+
+  botoesCuidado.forEach((botao) => botao.addEventListener("click", (evento) => {
+    const cuidado = estado.cuidados.find((c) => c.id === botao.dataset.cuidado);
+    if (!cuidado || cuidado.restante > 0) return;
+    mostrarGota(evento, cuidado.icone);
+    fila = fila.then(() => fazerCuidado(cuidado.id)).catch((err) => console.error(err));
+  }));
+
+  // A cada segundo: necessidades caem e as recargas andam. O servidor é quem
+  // decide de verdade; a cada ação a tela recebe o estado oficial de novo.
+  setInterval(() => {
+    estado.necessidades.forEach((n) => {
+      n.valor = Math.max(0, n.valor - n.perda_por_minuto / 60);
+    });
+    estado.cuidados.forEach((c) => {
+      c.restante = Math.max(0, c.restante - 1);
+    });
+    estado.bem_cuidada = estado.necessidades.every((n) => n.valor >= estado.limites.bem_cuidada);
+    renderizarNecessidades();
+  }, 1000);
 
   renderizarPlantio(estado);
 
@@ -127,7 +212,7 @@
 
   function renderizarColecao(nova) {
     colecao = nova;
-    moedas.textContent = colecao.moedas;
+    atualizarMoedas(colecao.moedas);
     totalColheitas.textContent = colecao.colheitas;
     vazia.hidden = colecao.arvores.length > 0;
 
@@ -201,6 +286,77 @@
 
   renderizarColecao(colecao);
 
+  // ---------- Loja de melhorias ----------
+
+  function atualizarMoedas(valor) {
+    moedas.textContent = valor;
+    if (loja && loja.moedas !== valor) {
+      loja.moedas = valor;
+      renderizarLoja(loja);
+    }
+  }
+
+  function avisarLoja(texto, erro = false) {
+    avisoLoja.textContent = texto;
+    avisoLoja.classList.toggle("erro", erro);
+    avisoLoja.hidden = !texto;
+  }
+
+  function renderizarLoja(nova) {
+    loja = nova;
+    moedas.textContent = loja.moedas;
+    gradeLoja.replaceChildren(...loja.melhorias.map((m) => {
+      const cartao = modeloMelhoria.content.firstElementChild.cloneNode(true);
+      const maximo = m.preco === null;
+      cartao.classList.toggle("completa", maximo);
+      cartao.querySelector(".melhoria-nome").textContent = `${m.icone} ${m.nome}`;
+      cartao.querySelector(".melhoria-nivel").textContent = `Nível ${m.nivel} de ${m.nivel_maximo}`;
+      cartao.querySelector(".melhoria-descricao").textContent = m.descricao;
+      cartao.querySelector(".melhoria-educativo p").textContent = m.educativo;
+
+      const botao = cartao.querySelector(".botao-comprar");
+      if (maximo) {
+        botao.textContent = "Nível máximo ✔";
+        botao.disabled = true;
+      } else {
+        botao.textContent = `Comprar por ${m.preco} 🪙`;
+        botao.disabled = loja.moedas < m.preco;
+        botao.title = botao.disabled ? `Faltam ${m.preco - loja.moedas} moedas` : "";
+        botao.addEventListener("click", () => comprar(m.id, botao));
+      }
+      return cartao;
+    }));
+  }
+
+  async function carregarLoja() {
+    try {
+      const resp = await fetch("/api/loja");
+      if (resp.ok) renderizarLoja(await resp.json());
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function comprar(id, botao) {
+    botao.disabled = true; // evita clique duplo na mesma compra
+    try {
+      const { ok, dados } = await postJSON(`/api/loja/${encodeURIComponent(id)}/comprar`);
+      renderizarLoja(dados.loja);
+      if (!ok) {
+        avisarLoja(dados.erro, true);
+        return;
+      }
+      avisarLoja(`✨ ${dados.comprada} agora está no nível ${dados.nivel}!`);
+      renderizarColecao(dados.colecao);
+      renderizarPlantio(dados.estado);
+    } catch (err) {
+      console.error(err);
+      botao.disabled = false;
+    }
+  }
+
+  renderizarLoja(loja);
+
   // ---------- Enciclopédia ----------
   const botaoLivro = document.getElementById("abrir-livro");
   const modalLivro = document.getElementById("modal-livro");
@@ -227,6 +383,11 @@
         document.getElementById("livro-curiosidade").textContent = planta.curiosidade_cultural;
         preencherLista("livro-como-plantar", planta.como_plantar, (li, passo) => {
           li.textContent = passo;
+        });
+        preencherLista("livro-necessidades", planta.necessidades, (li, n) => {
+          const titulo = document.createElement("strong");
+          titulo.textContent = `${n.icone} ${n.nome}: `;
+          li.append(titulo, n.descricao);
         });
       }
       // As etapas são redesenhadas a cada abertura para destacar o estágio atual.

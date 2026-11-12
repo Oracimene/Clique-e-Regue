@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 import pytest
 
 import app.main as main
@@ -8,27 +6,15 @@ from app.models import Arvore, Plantio
 
 
 def levar_ate_a_colecao(app, cliente):
-    """Deixa o plantio a um clique da produção de frutos e rega uma vez."""
+    """Deixa o plantio a um clique da produção de frutos e clica uma vez."""
     cliente.get("/api/plantio")
     with app.app_context():
         plantio = Plantio.query.first()
         plantio.estagio, plantio.progresso = 4, 59
         db.session.commit()
-    resp = cliente.post("/api/plantio/acao", json={"acao": "regar"}).get_json()
+    resp = cliente.post("/api/plantio/acao", json={"acao": "clicar"}).get_json()
     assert resp["nova_arvore"] is True
     return cliente.get("/api/colecao").get_json()["arvores"][0]
-
-
-@pytest.fixture
-def relogio(monkeypatch):
-    """Relógio controlável pelos testes."""
-    atual = {"agora": main._agora()}
-    monkeypatch.setattr(main, "_agora", lambda: atual["agora"])
-
-    def avancar(segundos):
-        atual["agora"] += timedelta(seconds=segundos)
-
-    return avancar
 
 
 def colher(cliente, arvore_id):

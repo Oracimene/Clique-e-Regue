@@ -70,6 +70,64 @@
         "Na batedeira, os frutos ficam de molho em água morna para amolecer e depois são batidos para separar a polpa do caroço.",
         "Os caroços que sobram da batedeira não são desperdiçados: viram adubo, biojoias e artesanato."
       ]
-    }
+    },
+    "necessidades": [
+      {
+        "id": "agua",
+        "nome": "Água",
+        "icone": "💧",
+        "perda_por_minuto": 4,
+        "consumo_por_clique": 1.5,
+        "alerta": "Seu açaizeiro está com sede! Regue antes de continuar.",
+        "descricao": "O açaizeiro nasce nas várzeas, terras que a maré dos rios alaga todo dia. Por isso ele precisa de solo sempre úmido."
+      },
+      {
+        "id": "luz",
+        "nome": "Luz",
+        "icone": "☀️",
+        "perda_por_minuto": 3,
+        "consumo_por_clique": 1,
+        "alerta": "Seu açaizeiro está sem luz! Ajuste a luz antes de continuar.",
+        "descricao": "Quando jovem, o açaí prefere meia-sombra, protegido pelas árvores maiores. Adulto, ele gosta de sol pleno para dar frutos."
+      },
+      {
+        "id": "nutrientes",
+        "nome": "Nutrientes",
+        "icone": "🌱",
+        "perda_por_minuto": 2,
+        "consumo_por_clique": 0.8,
+        "alerta": "O solo ficou sem nutrientes! Adube antes de continuar.",
+        "descricao": "O açaí cresce melhor em solo rico em matéria orgânica, como folhas secas e caroços de açaí compostados."
+      }
+    ],
+    "cuidados": [
+      {
+        "id": "regar",
+        "nome": "Regar",
+        "icone": "💧",
+        "necessidade": "agua",
+        "recupera": 40,
+        "recarga_segundos": 4,
+        "excesso": "A terra já está encharcada. Água demais também faz mal: espere a planta usar um pouco."
+      },
+      {
+        "id": "luz",
+        "nome": "Ajustar luz",
+        "icone": "☀️",
+        "necessidade": "luz",
+        "recupera": 40,
+        "recarga_segundos": 6,
+        "excesso": "A planta já recebe luz suficiente. Sol demais pode queimar as folhas da muda."
+      },
+      {
+        "id": "adubar",
+        "nome": "Adubar",
+        "icone": "🌱",
+        "necessidade": "nutrientes",
+        "recupera": 50,
+        "recarga_segundos": 10,
+        "excesso": "O solo já está bem adubado. Adubo em excesso pode queimar as raízes."
+      }
+    ]
   }
 ]

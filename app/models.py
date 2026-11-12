@@ -53,6 +53,30 @@ class Arvore(db.Model):
     colheitas = db.Column(db.Integer, nullable=False, default=0)
 
 
+class Necessidades(db.Model):
+    """Água, luz e nutrientes do plantio e quando cada cuidado foi usado pela última vez."""
+
+    plantio_id = db.Column(db.Integer, db.ForeignKey("plantio.id"), primary_key=True)
+    valores = db.Column(db.JSON, nullable=False)  # {"agua": 100.0, ...}
+    # Momento em que `valores` foi calculado (UTC, sem fuso).
+    atualizado_em = db.Column(db.DateTime, nullable=False)
+    recargas = db.Column(db.JSON, nullable=False, default=dict)  # {"regar": "2026-11-12T17:00:00"}
+
+
+class Melhoria(db.Model):
+    """Nível de uma melhoria da loja comprada pelo jogador."""
+
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "melhoria_id"),
+        db.CheckConstraint("nivel >= 1", name="nivel_positivo"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    melhoria_id = db.Column(db.String(40), nullable=False)
+    nivel = db.Column(db.Integer, nullable=False, default=1)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))

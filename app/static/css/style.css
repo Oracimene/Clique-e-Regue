@@ -266,3 +266,85 @@ h1, h2, h3 { margin: 0 0 12px; }
 
 .recompensa { font-size: 1.4rem; font-weight: 600; color: var(--verde-escuro); }
 #modal-colheita .botao { margin-top: 12px; }
+
+/* ---------- Necessidades e cuidados ---------- */
+.painel-necessidades {
+  width: 100%;
+  max-width: 360px;
+  margin: 12px auto 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.necessidade {
+  display: grid;
+  grid-template-columns: 120px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.necessidade-valor { text-align: right; font-size: .9rem; }
+.barra-necessidade {
+  height: 14px;
+  background: var(--creme);
+  border: 2px solid var(--verde-escuro);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.barra-necessidade-preenchida {
+  height: 100%;
+  background: var(--verde);
+  transition: width .4s linear, background .3s;
+}
+[data-necessidade="agua"] .barra-necessidade-preenchida { background: #42a5f5; }
+[data-necessidade="luz"] .barra-necessidade-preenchida { background: #ffb300; }
+[data-necessidade="nutrientes"] .barra-necessidade-preenchida { background: var(--terra); }
+.necessidade.baixa { color: var(--erro); }
+.necessidade.baixa .barra-necessidade { border-color: var(--erro); animation: piscar 1s ease-in-out infinite; }
+@keyframes piscar { 50% { box-shadow: 0 0 0 3px rgba(198, 40, 40, .3); } }
+
+.planta.murcha .estagio-img { filter: grayscale(.7) brightness(.9); transform: rotate(-4deg); }
+
+.cuidados { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.botao-cuidado { display: inline-flex; align-items: center; gap: 8px; }
+.botao-cuidado[data-cuidado="regar"] { background: #1e88e5; box-shadow: 0 4px 0 #0d47a1; }
+.botao-cuidado[data-cuidado="luz"] { background: #f9a825; box-shadow: 0 4px 0 #c17900; color: #3e2700; }
+.botao-cuidado[data-cuidado="adubar"] { background: var(--terra); box-shadow: 0 4px 0 #5d3a25; }
+.botao:disabled { opacity: .55; cursor: not-allowed; filter: none; }
+.botao:disabled:active { transform: none; }
+.recarga {
+  background: rgba(0, 0, 0, .25);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: .85rem;
+}
+.aviso-vaso { margin-top: 12px; }
+
+.lista-necessidades { padding-left: 18px; }
+.lista-necessidades li { margin-bottom: 6px; }
+
+/* ---------- Loja ---------- */
+.loja { padding-top: 16px; }
+.loja-intro { text-align: center; color: var(--verde-escuro); margin: 0 0 12px; }
+.grade-loja {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+.cartao-melhoria {
+  background: var(--creme);
+  border: 4px solid var(--roxo-acai);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 6px 0 #2a0e26;
+}
+.cartao-melhoria.completa { border-color: var(--verde); box-shadow: 0 6px 0 var(--verde-escuro); }
+.melhoria-nome { font-size: 1.15rem; color: var(--roxo-acai); margin: 0; }
+.cartao-melhoria p { margin: 0; }
+.melhoria-nivel { font-weight: 600; color: var(--terra); font-size: .9rem; }
+.melhoria-educativo { font-size: .9rem; color: #555; }
+.melhoria-educativo summary { cursor: pointer; color: var(--verde-escuro); font-weight: 600; }
+.botao-comprar { margin-top: auto; white-space: nowrap; padding: 12px 10px; background: var(--roxo-acai); box-shadow: 0 4px 0 #2a0e26; }

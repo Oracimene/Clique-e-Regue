@@ -11,19 +11,19 @@ ESTAGIOS = [
 
 
 def test_acao_valida_aumenta_progresso():
-    assert aplicar_acao(ESTAGIOS, 0, 0, "regar") == (0, 1, False)
+    assert aplicar_acao(ESTAGIOS, 0, 0, "clicar") == (0, 1, False)
 
 
 def test_atingir_limite_muda_de_estagio():
-    assert aplicar_acao(ESTAGIOS, 0, 2, "regar") == (1, 0, True)
+    assert aplicar_acao(ESTAGIOS, 0, 2, "clicar") == (1, 0, True)
 
 
 def test_progresso_nao_ultrapassa_o_limite_nem_pula_estagio():
     # Mesmo com progresso acima do limite (dado corrompido), avança só um estágio.
-    assert aplicar_acao(ESTAGIOS, 0, 99, "regar") == (1, 0, True)
+    assert aplicar_acao(ESTAGIOS, 0, 99, "clicar") == (1, 0, True)
 
 
-@pytest.mark.parametrize("acao", [None, "", "pular", "REGAR", 5, ["regar"]])
+@pytest.mark.parametrize("acao", [None, "", "pular", "CLICAR", 5, ["clicar"]])
 def test_acao_invalida_nao_gera_crescimento(acao):
     with pytest.raises(AcaoInvalida):
         aplicar_acao(ESTAGIOS, 0, 1, acao)
@@ -31,13 +31,13 @@ def test_acao_invalida_nao_gera_crescimento(acao):
 
 def test_estagio_final_nao_cresce_mais():
     with pytest.raises(AcaoInvalida):
-        aplicar_acao(ESTAGIOS, 2, 0, "regar")
+        aplicar_acao(ESTAGIOS, 2, 0, "clicar")
 
 
 def test_ciclo_completo_passa_por_todos_os_estagios_em_ordem():
     estagio, progresso, visitados = 0, 0, [0]
     while estagio < len(ESTAGIOS) - 1:
-        estagio, progresso, avancou = aplicar_acao(ESTAGIOS, estagio, progresso, "regar")
+        estagio, progresso, avancou = aplicar_acao(ESTAGIOS, estagio, progresso, "clicar")
         if avancou:
             visitados.append(estagio)
     assert visitados == [0, 1, 2]
@@ -61,3 +61,9 @@ def test_estagios_do_acai():
 def test_validar_estagios_rejeita_dados_ruins(estagios):
     with pytest.raises(ValueError):
         validar_estagios(estagios)
+
+
+def test_bonus_soma_ao_ganho_sem_passar_do_limite():
+    assert aplicar_acao(ESTAGIOS, 0, 0, "clicar", bonus=1) == (0, 2, False)
+    assert aplicar_acao(ESTAGIOS, 0, 1, "clicar", bonus=5) == (1, 0, True)
+    assert aplicar_acao(ESTAGIOS, 0, 0, "clicar", bonus=-3) == (0, 1, False)  # bônus negativo não tira

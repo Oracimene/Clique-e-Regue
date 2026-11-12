@@ -1,0 +1,42 @@
+[
+  {
+    "id": "terra_preta",
+    "nome": "Terra preta de índio",
+    "icone": "🟫",
+    "efeito": "progresso_por_clique",
+    "valor_por_nivel": 1,
+    "precos": [20, 50, 110],
+    "descricao": "+1 de crescimento por clique a cada nível.",
+    "educativo": "A terra preta é um solo escuro e muito fértil criado por povos indígenas da Amazônia há centenas de anos, misturando carvão, cacos de cerâmica e restos de comida e plantas."
+  },
+  {
+    "id": "irrigacao",
+    "nome": "Irrigação por gotejamento",
+    "icone": "🚿",
+    "efeito": "economia_agua",
+    "valor_por_nivel": 0.25,
+    "precos": [15, 40, 90],
+    "descricao": "A planta gasta 25% menos água a cada nível.",
+    "educativo": "Nos açaizais de terra firme, longe das várzeas, os produtores usam irrigação por gotejamento: a água cai gota a gota perto da raiz, mantendo o solo úmido sem desperdício."
+  },
+  {
+    "id": "peconha",
+    "nome": "Peconha reforçada",
+    "icone": "🪢",
+    "efeito": "moedas_por_fruto",
+    "valor_por_nivel": 1,
+    "precos": [30, 70, 150],
+    "descricao": "+1 moeda por fruto colhido a cada nível.",
+    "educativo": "A peconha é um laço feito com folhas do próprio açaizeiro ou com fibra de saco, preso aos pés para o peconheiro subir na palmeira. Uma peconha firme deixa a subida mais segura."
+  },
+  {
+    "id": "manejo",
+    "nome": "Manejo do açaizal",
+    "icone": "🌴",
+    "efeito": "frutos_maximos",
+    "valor_por_nivel": 1,
+    "precos": [25, 60, 130],
+    "descricao": "Cada árvore da coleção guarda +1 fruto a cada nível.",
+    "educativo": "No manejo de mínimo impacto, o produtor desbasta as touceiras e controla a sombra para as palmeiras receberem mais luz e darem mais cachos, sem derrubar a floresta."
+  }
+]
