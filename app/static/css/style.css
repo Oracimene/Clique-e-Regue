@@ -348,3 +348,58 @@ h1, h2, h3 { margin: 0 0 12px; }
 .melhoria-educativo { font-size: .9rem; color: #555; }
 .melhoria-educativo summary { cursor: pointer; color: var(--verde-escuro); font-weight: 600; }
 .botao-comprar { margin-top: auto; white-space: nowrap; padding: 12px 10px; background: var(--roxo-acai); box-shadow: 0 4px 0 #2a0e26; }
+
+/* ---------- Tutorial ---------- */
+.botao-ajuda {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--verde-escuro);
+  background: var(--creme);
+  font-size: 1.3rem;
+  cursor: pointer;
+  transition: transform .15s;
+}
+.botao-ajuda:hover { transform: scale(1.1); }
+
+/* A camada não bloqueia cliques: dá para clicar no que está destacado. */
+.tutorial { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.tutorial-fundo { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); }
+.tutorial-destaque {
+  position: fixed;
+  border-radius: 16px;
+  border: 3px solid #ffd54f;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55);
+  transition: left .25s, top .25s, width .25s, height .25s;
+}
+.tutorial-balao {
+  position: fixed;
+  pointer-events: auto;
+  width: min(360px, calc(100vw - 16px));
+  background: var(--papel);
+  border: 4px solid var(--verde);
+  border-radius: 18px;
+  padding: 18px 20px 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  line-height: 1.45;
+  outline: none;
+  transition: left .25s, top .25s;
+}
+.tutorial-balao.centro { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.tutorial-balao h2 { color: var(--verde-escuro); font-size: 1.3rem; margin-bottom: 6px; }
+.tutorial-balao p { margin: 0 0 12px; }
+.tutorial-contador { font-size: .85rem; font-weight: 600; color: var(--terra); margin-bottom: 4px !important; }
+.tutorial-acoes { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tutorial-navegacao { display: flex; gap: 8px; margin-left: auto; }
+.tutorial-navegacao .botao { padding: 8px 14px; }
+.tutorial-navegacao .botao-secundario { margin-top: 0; }
+.tutorial-pular {
+  background: none;
+  border: none;
+  font: inherit;
+  color: #666;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 0;
+}

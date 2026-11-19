@@ -8,6 +8,7 @@
     <span class="recurso" title="Moedas">🪙 <strong id="moedas">{{ colecao.moedas }}</strong></span>
     <span class="recurso" title="Colheitas realizadas">🧺 <strong id="total-colheitas">{{ colecao.colheitas }}</strong></span>
   </div>
+  <button type="button" class="botao-ajuda" id="abrir-tutorial" title="Ver o tutorial" aria-label="Ver o tutorial">❔</button>
   <button type="button" class="livro" id="abrir-livro" data-planta="{{ planta.id }}" title="Enciclopédia">
     <img src="{{ url_for('static', filename='img/livro.svg') }}" alt="Enciclopédia">
   </button>
@@ -113,6 +114,25 @@
 <script id="estado-inicial" type="application/json">{{ estado | tojson }}</script>
 <script id="colecao-inicial" type="application/json">{{ colecao | tojson }}</script>
 <script id="loja-inicial" type="application/json">{{ loja | tojson }}</script>
+<script id="tutorial-dados" type="application/json">{{ tutorial | tojson }}</script>
+
+<div class="tutorial" id="tutorial" hidden>
+  <div class="tutorial-fundo"></div>
+  <div class="tutorial-destaque" hidden></div>
+  <article class="tutorial-balao" role="dialog" aria-modal="false" aria-labelledby="tutorial-titulo"
+           aria-describedby="tutorial-texto" tabindex="-1">
+    <p class="tutorial-contador" id="tutorial-contador"></p>
+    <h2 id="tutorial-titulo"></h2>
+    <p id="tutorial-texto"></p>
+    <div class="tutorial-acoes">
+      <button type="button" class="tutorial-pular" id="tutorial-pular">Pular tutorial</button>
+      <span class="tutorial-navegacao">
+        <button type="button" class="botao botao-secundario" id="tutorial-voltar">Voltar</button>
+        <button type="button" class="botao" id="tutorial-proximo">Próximo</button>
+      </span>
+    </div>
+  </article>
+</div>
 
 <div class="modal" id="modal-colheita" hidden>
   <div class="modal-fundo" data-fechar></div>
@@ -145,4 +165,7 @@
   </article>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/jogo.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/jogo.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
+{% endblock %}

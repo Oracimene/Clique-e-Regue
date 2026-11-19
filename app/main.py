@@ -10,7 +10,7 @@ from . import db
 from .colheita import ColheitaInvalida, produzir, recompensa, segundos_para_proximo
 from .crescimento import AcaoInvalida, aplicar_acao, eh_estagio_final, validar_acao, validar_estagios
 from .loja import CompraInvalida, bonus, custo_da_compra, nivel_maximo, preco, validar_melhorias
-from .models import Arvore, Jogador, Melhoria, Necessidades, Plantio
+from .models import Arvore, Jogador, Melhoria, Necessidades, Plantio, Tutorial
 from .necessidades import (
     BAIXO,
     BEM_CUIDADA,
@@ -26,6 +26,7 @@ from .necessidades import (
     recarga_restante,
     validar_config,
 )
+from .tutorial import TutorialInvalido, validar_finalizacao, validar_passos
 
 bp = Blueprint("main", __name__)
 
@@ -33,12 +34,14 @@ _DATA = Path(__file__).parent / "data"
 PLANTAS = {p["id"]: p for p in json.loads((_DATA / "plantas.json").read_text(encoding="utf-8"))}
 MELHORIAS_LISTA = json.loads((_DATA / "melhorias.json").read_text(encoding="utf-8"))
 MELHORIAS = {m["id"]: m for m in MELHORIAS_LISTA}
+TUTORIAL = json.loads((_DATA / "tutorial.json").read_text(encoding="utf-8"))
 PLANTA_INICIAL = "acai"
 
 for _planta in PLANTAS.values():
     validar_estagios(_planta["estagios"])
     validar_config(_planta["necessidades"], _planta["cuidados"])
 validar_melhorias(MELHORIAS_LISTA)
+validar_passos(TUTORIAL)
 
 
 def _agora():
@@ -250,6 +253,16 @@ def _loja():
     }
 
 
+# ---------- Tutorial ----------
+
+def _tutorial():
+    """Passos do tutorial e se ele ainda precisa abrir sozinho para este jogador."""
+    return {
+        "passos": TUTORIAL,
+        "pendente": db.session.get(Tutorial, current_user.id) is None,
+    }
+
+
 # ---------- Páginas ----------
 
 @bp.route("/")
@@ -278,7 +291,12 @@ def jogo():
     loja = _loja()
     db.session.commit()
     return render_template(
-        "jogo.html", planta=PLANTAS[PLANTA_INICIAL], estado=estado, colecao=colecao, loja=loja
+        "jogo.html",
+        planta=PLANTAS[PLANTA_INICIAL],
+        estado=estado,
+        colecao=colecao,
+        loja=loja,
+        tutorial=_tutorial(),
     )
 
 
@@ -483,6 +501,38 @@ def comprar(melhoria_id):
         colecao=_colecao(),
         estado=_estado(_plantio_atual()),
     )
+
+
+# ---------- API: tutorial ----------
+
+@bp.route("/api/tutorial")
+@login_required
+def tutorial():
+    return jsonify(_tutorial())
+
+
+@bp.route("/api/tutorial", methods=["POST"])
+@login_required
+def tutorial_finalizar():
+    """Grava que o jogador concluiu ou pulou o tutorial, para ele não abrir sozinho de novo.
+
+    Rever o tutorial pelo botão ❔ e terminar de novo só atualiza o registro.
+    """
+    dados = _corpo_json()
+    try:
+        status = validar_finalizacao(dados.get("acao"), dados.get("passo"), len(TUTORIAL))
+    except TutorialInvalido as erro:
+        return jsonify(erro=str(erro), tutorial=_tutorial()), 400
+
+    registro = db.session.get(Tutorial, current_user.id) or Tutorial(user_id=current_user.id)
+    registro.status, registro.passo, registro.finalizado_em = status, dados["passo"], _agora()
+    db.session.add(registro)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Duas abas terminaram ao mesmo tempo: a outra já gravou, o resultado é o mesmo.
+        db.session.rollback()
+    return jsonify(status=status, tutorial=_tutorial())
 
 
 # ---------- API: enciclopédia ----------

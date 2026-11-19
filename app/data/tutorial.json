@@ -1,0 +1,74 @@
+[
+  {
+    "id": "boas_vindas",
+    "titulo": "Bem-vindo ao Clique e Regue! 🌱",
+    "texto": "Você vai cultivar um açaizeiro, a palmeira que dá o fruto mais famoso do Pará. Este passo a passo leva menos de um minuto.",
+    "alvo": null,
+    "aba": "vaso",
+    "espera": null
+  },
+  {
+    "id": "planta",
+    "titulo": "Clique na planta",
+    "texto": "Cada clique faz o açaizeiro crescer. Experimente agora: clique no vaso!",
+    "alvo": "#planta",
+    "aba": "vaso",
+    "espera": "clique_planta"
+  },
+  {
+    "id": "progresso",
+    "titulo": "Estágios de crescimento",
+    "texto": "Quando a barra enche, a planta passa para o próximo estágio. São 6, da semente até os frutos. Na natureza, o açaizeiro leva de 3 a 5 anos para dar os primeiros cachos.",
+    "alvo": ".progresso",
+    "aba": "vaso",
+    "espera": null
+  },
+  {
+    "id": "necessidades",
+    "titulo": "Água, luz e nutrientes",
+    "texto": "A planta gasta o que tem para crescer, e as barras também caem com o tempo. Com tudo acima de 70%, cada clique vale mais. Se alguma zerar, o açaizeiro murcha e para de crescer.",
+    "alvo": "#necessidades",
+    "aba": "vaso",
+    "espera": null
+  },
+  {
+    "id": "cuidados",
+    "titulo": "Cuide da planta",
+    "texto": "Use Regar, Ajustar luz e Adubar para repor cada necessidade. Depois de usado, cada cuidado leva alguns segundos para recarregar. O açaí nasce nas várzeas e adora solo úmido, mas água ou adubo demais também fazem mal.",
+    "alvo": "#cuidados",
+    "aba": "vaso",
+    "espera": null
+  },
+  {
+    "id": "colecao",
+    "titulo": "Coleção e colheita",
+    "texto": "Quando o açaizeiro começa a dar frutos, ele vai para a Coleção e uma nova semente é plantada no vaso. Lá você colhe os frutos e ganha moedas 🪙.",
+    "alvo": "[data-aba=\"colecao\"]",
+    "aba": null,
+    "espera": null
+  },
+  {
+    "id": "loja",
+    "titulo": "Loja de melhorias",
+    "texto": "Troque as moedas por melhorias. A terra preta de índio, por exemplo, é um solo fértil criado por povos indígenas da Amazônia e faz a planta crescer mais rápido.",
+    "alvo": "[data-aba=\"loja\"]",
+    "aba": null,
+    "espera": null
+  },
+  {
+    "id": "enciclopedia",
+    "titulo": "Enciclopédia",
+    "texto": "No livro você descobre como plantar o açaí, suas etapas de crescimento e histórias da cultura paraense.",
+    "alvo": "#abrir-livro",
+    "aba": null,
+    "espera": null
+  },
+  {
+    "id": "fim",
+    "titulo": "Tudo pronto!",
+    "texto": "Quer rever este passo a passo? É só clicar no botão ❔ aqui em cima. Boa colheita!",
+    "alvo": "#abrir-tutorial",
+    "aba": null,
+    "espera": null
+  }
+]

@@ -77,6 +77,15 @@ class Melhoria(db.Model):
     nivel = db.Column(db.Integer, nullable=False, default=1)
 
 
+class Tutorial(db.Model):
+    """Registro de que o jogador já terminou (ou pulou) o tutorial inicial."""
+
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    status = db.Column(db.String(20), nullable=False)  # "concluido" ou "pulado"
+    passo = db.Column(db.Integer, nullable=False)  # em que passo ele terminou
+    finalizado_em = db.Column(db.DateTime, nullable=False)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))

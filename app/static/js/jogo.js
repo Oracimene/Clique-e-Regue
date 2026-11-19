@@ -40,6 +40,9 @@
 
   abas.forEach((aba) => aba.addEventListener("click", () => mostrarAba(aba.dataset.aba)));
 
+  // O tutorial (tutorial.js) usa isto para trocar de aba.
+  window.CliqueERegue = { mostrarAba };
+
   // ---------- Crescimento (Vaso) ----------
   const botaoPlanta = document.getElementById("planta");
   const img = document.getElementById("estagio-img");
@@ -135,6 +138,7 @@
       return;
     }
     if (!avisoVaso.classList.contains("erro")) avisarVaso("");
+    document.dispatchEvent(new CustomEvent("cliqueerregue:planta-clicada"));
     if (dados.nova_arvore) {
       avisar("🌳 Seu açaizeiro começou a produzir frutos e foi para a Coleção! Uma nova semente foi plantada no vaso.");
       mostrarAba("colecao");
