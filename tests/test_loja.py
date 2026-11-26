@@ -44,3 +44,12 @@ def test_melhorias_do_jogo_sao_validas_e_educativas():
 def test_validar_melhorias_rejeita_dados_ruins(melhorias):
     with pytest.raises(ValueError):
         validar_melhorias(melhorias)
+
+
+@pytest.mark.parametrize("melhoria", [
+    {**MELHORIA, "efeito": "frutos_mais_rapidos", "valor_por_nivel": 0.5, "precos": [1, 2]},  # 100%
+    {**MELHORIA, "efeito": "colher_tudo", "precos": [10, 20]},  # colher tudo com 2 níveis
+])
+def test_validar_melhorias_novas_rejeita_dados_ruins(melhoria):
+    with pytest.raises(ValueError):
+        validar_melhorias([melhoria])

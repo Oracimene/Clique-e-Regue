@@ -1,4 +1,5 @@
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -9,8 +10,10 @@ from sqlalchemy.exc import IntegrityError
 from . import db
 from .colheita import ColheitaInvalida, produzir, recompensa, segundos_para_proximo
 from .crescimento import AcaoInvalida, aplicar_acao, eh_estagio_final, validar_acao, validar_estagios
+from .eventos import RespostaInvalida, corrigir, deve_disparar, proximo_evento, publico
+from .eventos import validar_config as validar_eventos
 from .loja import CompraInvalida, bonus, custo_da_compra, nivel_maximo, preco, validar_melhorias
-from .models import Arvore, Jogador, Melhoria, Necessidades, Plantio, Tutorial
+from .models import Arvore, Conquista, Jogador, Melhoria, Necessidades, Plantio, Progresso, Tutorial
 from .necessidades import (
     BAIXO,
     BEM_CUIDADA,
@@ -24,8 +27,11 @@ from .necessidades import (
     normalizar,
     perda_por_minuto,
     recarga_restante,
+    repor,
     validar_config,
 )
+from .progressao import niveis_alcancados, nivel_do_xp, novas_conquistas, resumo_nivel, sincronizar, somar
+from .progressao import validar_config as validar_progressao
 from .tutorial import TutorialInvalido, validar_finalizacao, validar_passos
 
 bp = Blueprint("main", __name__)
@@ -35,6 +41,13 @@ PLANTAS = {p["id"]: p for p in json.loads((_DATA / "plantas.json").read_text(enc
 MELHORIAS_LISTA = json.loads((_DATA / "melhorias.json").read_text(encoding="utf-8"))
 MELHORIAS = {m["id"]: m for m in MELHORIAS_LISTA}
 TUTORIAL = json.loads((_DATA / "tutorial.json").read_text(encoding="utf-8"))
+PROGRESSAO = json.loads((_DATA / "progressao.json").read_text(encoding="utf-8"))
+XP_POR_ACAO = PROGRESSAO["xp_por_acao"]
+NIVEIS_JOGADOR = PROGRESSAO["niveis"]  # níveis de experiência (não confundir com nível de melhoria)
+CONQUISTAS = PROGRESSAO["conquistas"]
+EVENTOS_CONFIG = json.loads((_DATA / "eventos.json").read_text(encoding="utf-8"))
+EVENTOS = EVENTOS_CONFIG["eventos"]
+EVENTOS_POR_ID = {e["id"]: e for e in EVENTOS}
 PLANTA_INICIAL = "acai"
 
 for _planta in PLANTAS.values():
@@ -42,6 +55,9 @@ for _planta in PLANTAS.values():
     validar_config(_planta["necessidades"], _planta["cuidados"])
 validar_melhorias(MELHORIAS_LISTA)
 validar_passos(TUTORIAL)
+validar_progressao(PROGRESSAO)
+for _planta in PLANTAS.values():
+    validar_eventos(EVENTOS_CONFIG, {n["id"] for n in _planta["necessidades"]})
 
 
 def _agora():
@@ -79,6 +95,8 @@ def _config_colheita(planta_id, niveis=None):
     config = dict(PLANTAS[planta_id]["colheita"])
     config["frutos_maximos"] += _bonus("frutos_maximos", niveis)
     config["moedas_por_fruto"] += _bonus("moedas_por_fruto", niveis)
+    reducao = _bonus("frutos_mais_rapidos", niveis)
+    config["segundos_por_fruto"] = max(1, round(config["segundos_por_fruto"] * (1 - reducao)))
     return config
 
 
@@ -228,7 +246,22 @@ def _colecao():
         "moedas": jogador.moedas,
         "colheitas": jogador.colheitas,
         "arvores": [_arvore_publica(a, i, agora, niveis) for i, a in enumerate(arvores, start=1)],
+        "colher_tudo": _bonus("colher_tudo", niveis) >= 1,
     }
+
+
+def _marcar_colhida(arvore, agora):
+    """Zera os frutos só se a árvore ainda estiver como foi lida: se outra requisição
+    colheu no meio do caminho, nada muda. Devolve 1 se colheu, 0 se não."""
+    return db.session.execute(
+        db.update(Arvore)
+        .where(
+            Arvore.id == arvore.id,
+            Arvore.frutos == arvore.frutos,
+            Arvore.atualizado_em == arvore.atualizado_em,
+        )
+        .values(frutos=0, atualizado_em=agora, colheitas=Arvore.colheitas + 1)
+    ).rowcount
 
 
 # ---------- Loja ----------
@@ -250,6 +283,143 @@ def _loja():
             }
             for m in MELHORIAS_LISTA
         ],
+    }
+
+
+# ---------- Progressão e eventos ----------
+
+def _progresso_registro():
+    registro = db.session.get(Progresso, current_user.id)
+    if registro is None:
+        registro = Progresso(
+            user_id=current_user.id, xp=0, nivel_recompensado=1, contadores={},
+            evento_atual=None, eventos_vistos=0, cliques_desde_evento=0,
+        )
+        db.session.add(registro)
+        db.session.flush()
+    return registro
+
+
+def _dar_moedas(quantidade):
+    if quantidade > 0:
+        db.session.execute(
+            db.update(Jogador)
+            .where(Jogador.user_id == _jogador().user_id)
+            .values(moedas=Jogador.moedas + quantidade)
+        )
+
+
+def _minimos_salvos():
+    """Contadores que dá para recalcular a partir do que já está salvo no banco.
+
+    Contas de antes da progressão não tinham contadores; assim elas ganham o XP e as
+    conquistas do que já fizeram. Árvores, colheitas, compras e estágios são exatos.
+    Frutos e cliques são o mínimo garantido (cada colheita teve pelo menos 1 fruto;
+    cada clique dá no máximo 2 de crescimento mais a Terra preta). Cuidados e
+    eventos não ficam salvos em outro lugar e não entram aqui.
+    """
+    uid = current_user.id
+    estagios = PLANTAS[PLANTA_INICIAL]["estagios"]
+    por_arvore = len(estagios) - 1
+    crescimento_por_arvore = sum(e["progresso_necessario"] for e in estagios[:-1])
+
+    arvores = Arvore.query.filter_by(user_id=uid).count()
+    colheitas = _jogador().colheitas
+    niveis = _niveis()
+    plantio = Plantio.query.filter_by(user_id=uid, planta_id=PLANTA_INICIAL).first()
+    estagio_atual = min(plantio.estagio, por_arvore) if plantio else 0
+
+    crescimento = arvores * crescimento_por_arvore
+    if plantio:
+        crescimento += sum(e["progresso_necessario"] for e in estagios[:estagio_atual]) + plantio.progresso
+    ganho_maximo = 2 + _bonus("progresso_por_clique", niveis)
+
+    return {
+        "arvores": arvores,
+        "colheitas": colheitas,
+        "frutos": colheitas,
+        "compras": sum(niveis.values()),
+        "estagios": arvores * por_arvore + estagio_atual,
+        "cliques": math.ceil(crescimento / ganho_maximo),
+    }
+
+
+def _registrar(**acoes):
+    """Soma as ações do jogador, dá XP e paga níveis e conquistas novos.
+
+    Também acerta os contadores com o que já está salvo no jogo (contas antigas).
+    Devolve as novidades (níveis e conquistas ganhos agora) para a tela avisar.
+    """
+    registro = _progresso_registro()
+    registro.contadores, xp = somar(registro.contadores, XP_POR_ACAO, acoes)
+    # Depois de somar a ação atual: o que está salvo já inclui o efeito dela.
+    registro.contadores, diferenca = sincronizar(registro.contadores, _minimos_salvos())
+    xp_recuperado = somar({}, XP_POR_ACAO, diferenca)[1]
+    registro.xp += xp + xp_recuperado
+
+    novidades, moedas = [], 0
+    if xp_recuperado:
+        novidades.append({
+            "tipo": "aviso", "icone": "📜",
+            "titulo": f"O que você já tinha feito no jogo foi contado: +{xp_recuperado} XP",
+            "recompensa_moedas": 0,
+        })
+    obtidas = {c.conquista_id for c in Conquista.query.filter_by(user_id=current_user.id)}
+    for c in novas_conquistas(CONQUISTAS, registro.contadores, obtidas):
+        db.session.add(Conquista(user_id=current_user.id, conquista_id=c["id"], obtida_em=_agora()))
+        moedas += c["recompensa_moedas"]
+        novidades.append({
+            "tipo": "conquista", "icone": c["icone"], "titulo": f"Conquista: {c['nome']}",
+            "recompensa_moedas": c["recompensa_moedas"],
+        })
+    for n in niveis_alcancados(NIVEIS_JOGADOR, registro.nivel_recompensado, registro.xp):
+        moedas += n["recompensa_moedas"]
+        novidades.append({
+            "tipo": "nivel", "icone": "⭐", "titulo": f"Nível {n['nivel']}: {n['titulo']}",
+            "recompensa_moedas": n["recompensa_moedas"],
+        })
+    registro.nivel_recompensado = max(registro.nivel_recompensado, nivel_do_xp(NIVEIS_JOGADOR, registro.xp))
+    _dar_moedas(moedas)
+    return novidades
+
+
+def _talvez_disparar_evento():
+    """Conta um clique e, a cada N cliques, abre o próximo evento educativo."""
+    registro = _progresso_registro()
+    if registro.evento_atual is not None:
+        return None  # já tem um esperando resposta
+    registro.cliques_desde_evento += 1
+    if not deve_disparar(registro.cliques_desde_evento, EVENTOS_CONFIG["cliques_entre_eventos"], None):
+        return None
+    evento = proximo_evento(EVENTOS, registro.eventos_vistos)
+    registro.evento_atual = evento["id"]
+    registro.eventos_vistos += 1
+    registro.cliques_desde_evento = 0
+    return publico(evento)
+
+
+def _progresso():
+    registro = _progresso_registro()
+    obtidas = {c.conquista_id for c in Conquista.query.filter_by(user_id=current_user.id)}
+    contadores = registro.contadores or {}
+    evento = EVENTOS_POR_ID.get(registro.evento_atual)
+    return {
+        **resumo_nivel(NIVEIS_JOGADOR, registro.xp),
+        "moedas": _jogador().moedas,
+        "conquistas": [
+            {
+                "id": c["id"],
+                "nome": c["nome"],
+                "icone": c["icone"],
+                "descricao": c["descricao"],
+                "meta": c["meta"],
+                "atual": min(contadores.get(c["contador"], 0), c["meta"]),
+                "obtida": c["id"] in obtidas,
+                "recompensa_moedas": c["recompensa_moedas"],
+            }
+            for c in CONQUISTAS
+        ],
+        "evento": publico(evento) if evento else None,
     }
 
 
@@ -286,9 +456,14 @@ def creditos():
 @bp.route("/jogo")
 @login_required
 def jogo():
-    estado = _estado(_plantio_atual())
+    plantio = _plantio_atual()
+    # Antes de montar a tela: conta o que contas antigas já tinham feito
+    # (pode pagar moedas de conquistas e níveis).
+    novidades = _registrar()
+    estado = _estado(plantio)
     colecao = _colecao()
     loja = _loja()
+    progresso = _progresso()
     db.session.commit()
     return render_template(
         "jogo.html",
@@ -297,6 +472,8 @@ def jogo():
         colecao=colecao,
         loja=loja,
         tutorial=_tutorial(),
+        progresso=progresso,
+        novidades=novidades,
     )
 
 
@@ -340,13 +517,19 @@ def plantio_acao():
     registro.valores = valores
     plantio.estagio, plantio.progresso = estagio, progresso
     nova_arvore = _transferir_se_pronto(plantio)
+    novidades = _registrar(cliques=1, estagios=int(avancou), arvores=int(nova_arvore is not None))
+    evento = _talvez_disparar_evento()
     estado = _estado(plantio, agora, niveis)
+    progresso = _progresso()
     db.session.commit()
     return jsonify(
         avancou=avancou,
         ganho=1 + bonus_total,
         nova_arvore=nova_arvore is not None,
         estado=estado,
+        evento=evento,
+        novidades=novidades,
+        progresso=progresso,
     )
 
 
@@ -370,9 +553,11 @@ def plantio_cuidado():
 
     registro.valores = valores
     registro.recargas = {**(registro.recargas or {}), cuidado_id: agora.isoformat()}
+    novidades = _registrar(cuidados=1)
     estado = _estado(plantio, agora, niveis)
+    progresso = _progresso()
     db.session.commit()
-    return jsonify(estado=estado)
+    return jsonify(estado=estado, novidades=novidades, progresso=progresso)
 
 
 # ---------- API: coleção ----------
@@ -404,18 +589,7 @@ def colher(arvore_id):
     except ColheitaInvalida as erro:
         return jsonify(erro=str(erro), colecao=_colecao()), 400
 
-    # Só colhe se a árvore ainda estiver como foi lida: se outra requisição
-    # colheu no meio do caminho, nada é alterado e a colheita repetida é recusada.
-    colhida = db.session.execute(
-        db.update(Arvore)
-        .where(
-            Arvore.id == arvore.id,
-            Arvore.frutos == arvore.frutos,
-            Arvore.atualizado_em == arvore.atualizado_em,
-        )
-        .values(frutos=0, atualizado_em=agora, colheitas=Arvore.colheitas + 1)
-    ).rowcount
-    if colhida != 1:
+    if _marcar_colhida(arvore, agora) != 1:
         db.session.rollback()
         return jsonify(erro="Essa colheita já foi realizada.", colecao=_colecao()), 409
 
@@ -425,6 +599,7 @@ def colher(arvore_id):
         .where(Jogador.user_id == jogador.user_id)
         .values(moedas=Jogador.moedas + moedas, colheitas=Jogador.colheitas + 1)
     )
+    novidades = _registrar(colheitas=1, frutos=frutos)
     db.session.commit()
     db.session.expire_all()
 
@@ -435,6 +610,59 @@ def colher(arvore_id):
         moedas_ganhas=moedas,
         curiosidade=curiosidades[(total - 1) % len(curiosidades)],
         colecao=_colecao(),
+        novidades=novidades,
+        progresso=_progresso(),
+    )
+
+
+@bp.route("/api/colecao/colher-tudo", methods=["POST"])
+@login_required
+def colher_tudo():
+    """Melhoria Mutirão da colheita: colhe todas as árvores que têm frutos de uma vez."""
+    niveis = _niveis()
+    if _bonus("colher_tudo", niveis) < 1:
+        return jsonify(
+            erro="Compre o Mutirão da colheita na loja para colher todas as árvores de uma vez.",
+            colecao=_colecao(),
+        ), 400
+
+    agora = _agora()
+    arvores_colhidas = frutos_colhidos = moedas = 0
+    configs = {}
+    for arvore in Arvore.query.filter_by(user_id=current_user.id).order_by(Arvore.id).all():
+        config = configs.setdefault(arvore.planta_id, _config_colheita(arvore.planta_id, niveis))
+        frutos, _ = produzir(
+            arvore.frutos, arvore.atualizado_em, agora,
+            config["frutos_maximos"], config["segundos_por_fruto"],
+        )
+        if frutos <= 0 or _marcar_colhida(arvore, agora) != 1:
+            continue  # sem frutos, ou já colhida por outra requisição
+        arvores_colhidas += 1
+        frutos_colhidos += frutos
+        moedas += recompensa(frutos, config["moedas_por_fruto"])
+
+    if arvores_colhidas == 0:
+        db.session.rollback()
+        return jsonify(erro="Nenhuma árvore tem frutos para colher agora.", colecao=_colecao()), 400
+
+    db.session.execute(
+        db.update(Jogador)
+        .where(Jogador.user_id == _jogador().user_id)
+        .values(moedas=Jogador.moedas + moedas, colheitas=Jogador.colheitas + arvores_colhidas)
+    )
+    novidades = _registrar(colheitas=arvores_colhidas, frutos=frutos_colhidos)
+    db.session.commit()
+    db.session.expire_all()
+
+    curiosidades = PLANTAS[PLANTA_INICIAL]["colheita"]["curiosidades"]
+    return jsonify(
+        arvores_colhidas=arvores_colhidas,
+        frutos_colhidos=frutos_colhidos,
+        moedas_ganhas=moedas,
+        curiosidade=curiosidades[(_jogador().colheitas - 1) % len(curiosidades)],
+        colecao=_colecao(),
+        novidades=novidades,
+        progresso=_progresso(),
     )
 
 
@@ -485,6 +713,7 @@ def comprar(melhoria_id):
             .values(nivel=nivel + 1)
         ).rowcount
 
+    novidades = _registrar(compras=1) if pago == 1 and subiu == 1 else []
     try:
         if pago != 1 or subiu != 1:
             raise IntegrityError("compra concorrente", None, None)
@@ -500,6 +729,77 @@ def comprar(melhoria_id):
         loja=_loja(),
         colecao=_colecao(),
         estado=_estado(_plantio_atual()),
+        novidades=novidades,
+        progresso=_progresso(),
+    )
+
+
+# ---------- API: progressão e eventos ----------
+
+@bp.route("/api/progresso")
+@login_required
+def progresso():
+    novidades = _registrar()
+    dados = _progresso()
+    db.session.commit()
+    return jsonify({**dados, "novidades": novidades})
+
+
+@bp.route("/api/eventos/responder", methods=["POST"])
+@login_required
+def evento_responder():
+    """Resposta da pergunta do evento educativo que está aberto."""
+    dados = _corpo_json()
+    registro = _progresso_registro()
+    evento = EVENTOS_POR_ID.get(registro.evento_atual)
+
+    def recusar(mensagem, codigo):
+        resposta = _progresso()
+        db.session.commit()
+        return jsonify(erro=mensagem, progresso=resposta), codigo
+
+    if evento is None:
+        return recusar("Não há nenhum evento esperando resposta agora.", 400)
+    if dados.get("evento") != evento["id"]:
+        return recusar("Esse evento já foi respondido ou mudou.", 409)
+    try:
+        acertou = corrigir(evento, dados.get("resposta"))
+    except RespostaInvalida as erro:
+        return recusar(str(erro), 400)
+
+    # Fecha o evento só se ele ainda está aberto: duas respostas ao mesmo tempo
+    # não pagam a recompensa duas vezes.
+    fechou = db.session.execute(
+        db.update(Progresso)
+        .where(Progresso.user_id == current_user.id, Progresso.evento_atual == evento["id"])
+        .values(evento_atual=None)
+    ).rowcount
+    if fechou != 1:
+        db.session.rollback()
+        return recusar("Esse evento já foi respondido.", 409)
+
+    plantio = _plantio_atual()
+    agora, niveis = _agora(), _niveis()
+    if acertou:
+        _dar_moedas(evento["recompensa_moedas"])
+        if evento["efeito"]:
+            registro_necessidades = _necessidades(plantio, agora, niveis)
+            registro_necessidades.valores = repor(
+                registro_necessidades.valores, evento["efeito"], PLANTAS[plantio.planta_id]["necessidades"]
+            )
+    novidades = _registrar(eventos_respondidos=1, eventos_acertados=int(acertou))
+    estado = _estado(plantio, agora, niveis)
+    progresso = _progresso()
+    db.session.commit()
+    return jsonify(
+        acertou=acertou,
+        correta=evento["correta"],
+        explicacao=evento["explicacao"],
+        recompensa_moedas=evento["recompensa_moedas"] if acertou else 0,
+        efeito=evento["efeito"] if acertou else {},
+        novidades=novidades,
+        progresso=progresso,
+        estado=estado,
     )
 
 

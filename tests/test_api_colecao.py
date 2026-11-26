@@ -17,13 +17,22 @@ def levar_ate_a_colecao(app, cliente):
     return cliente.get("/api/colecao").get_json()["arvores"][0]
 
 
+def saldo(cliente):
+    return cliente.get("/api/colecao").get_json()["moedas"]
+
+
+def bonus(resposta):
+    """Moedas de níveis e conquistas ganhos na mesma ação."""
+    return sum(n["recompensa_moedas"] for n in resposta.get("novidades", []))
+
+
 def colher(cliente, arvore_id):
     return cliente.post(f"/api/colecao/{arvore_id}/colher")
 
 
 def test_colecao_comeca_vazia_e_sem_moedas(cliente):
     colecao = cliente.get("/api/colecao").get_json()
-    assert colecao == {"moedas": 0, "colheitas": 0, "arvores": []}
+    assert colecao == {"moedas": 0, "colheitas": 0, "arvores": [], "colher_tudo": False}
 
 
 def test_arvore_chega_na_colecao_com_frutos(app, cliente, relogio):
@@ -35,13 +44,14 @@ def test_arvore_chega_na_colecao_com_frutos(app, cliente, relogio):
 
 def test_colheita_da_recompensa_registra_e_mostra_curiosidade(app, cliente, relogio):
     arvore = levar_ate_a_colecao(app, cliente)
+    antes = saldo(cliente)
     resp = colher(cliente, arvore["id"])
     assert resp.status_code == 200
     dados = resp.get_json()
     assert dados["frutos_colhidos"] == 5
     assert dados["moedas_ganhas"] == 10
     assert dados["curiosidade"]
-    assert dados["colecao"]["moedas"] == 10
+    assert dados["colecao"]["moedas"] == antes + 10 + bonus(dados)
     assert dados["colecao"]["colheitas"] == 1
     depois = dados["colecao"]["arvores"][0]
     assert depois["frutos"] == 0
@@ -51,16 +61,19 @@ def test_colheita_da_recompensa_registra_e_mostra_curiosidade(app, cliente, relo
 
 def test_nao_permite_colher_a_mesma_colheita_duas_vezes(app, cliente, relogio):
     arvore = levar_ate_a_colecao(app, cliente)
-    assert colher(cliente, arvore["id"]).status_code == 200
+    primeira = colher(cliente, arvore["id"])
+    assert primeira.status_code == 200
+    depois_da_primeira = primeira.get_json()["colecao"]["moedas"]
     resp = colher(cliente, arvore["id"])
     assert resp.status_code == 400
-    assert resp.get_json()["colecao"]["moedas"] == 10
+    assert resp.get_json()["colecao"]["moedas"] == depois_da_primeira
     assert resp.get_json()["colecao"]["colheitas"] == 1
 
 
 def test_colheita_concorrente_e_recusada(app, cliente, relogio, monkeypatch):
     """Se outra requisição colher entre a leitura e a gravação, nada muda."""
     arvore = levar_ate_a_colecao(app, cliente)
+    antes = saldo(cliente)
     original = main.recompensa
 
     def colher_no_meio(frutos, moedas_por_fruto):
@@ -73,7 +86,7 @@ def test_colheita_concorrente_e_recusada(app, cliente, relogio, monkeypatch):
     monkeypatch.setattr(main, "recompensa", colher_no_meio)
     resp = colher(cliente, arvore["id"])
     assert resp.status_code == 409
-    assert resp.get_json()["colecao"]["moedas"] == 0
+    assert resp.get_json()["colecao"]["moedas"] == antes
 
 
 def test_frutos_renascem_com_o_tempo(app, cliente, relogio):
@@ -83,9 +96,10 @@ def test_frutos_renascem_com_o_tempo(app, cliente, relogio):
     relogio(29)
     assert colher(cliente, arvore["id"]).status_code == 400  # ainda não nasceu
     relogio(1)
+    antes = saldo(cliente)
     resp = colher(cliente, arvore["id"]).get_json()
     assert resp["frutos_colhidos"] == 1
-    assert resp["colecao"]["moedas"] == 12
+    assert resp["colecao"]["moedas"] == antes + 2 + bonus(resp)
     assert resp["colecao"]["colheitas"] == 2
 
 

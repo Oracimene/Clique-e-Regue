@@ -36,6 +36,10 @@
     });
     if (nome === "colecao") carregarColecao();
     if (nome === "loja") carregarLoja();
+    if (nome === "conquistas") {
+      marcarConquistasVistas();
+      carregarProgresso();
+    }
   }
 
   abas.forEach((aba) => aba.addEventListener("click", () => mostrarAba(aba.dataset.aba)));
@@ -139,6 +143,8 @@
     }
     if (!avisoVaso.classList.contains("erro")) avisarVaso("");
     document.dispatchEvent(new CustomEvent("cliqueerregue:planta-clicada"));
+    receberProgresso(dados);
+    if (dados.evento) mostrarNovidades([{ icone: dados.evento.icone, titulo: `Evento: ${dados.evento.titulo}! Toque no aviso para responder.` }]);
     if (dados.nova_arvore) {
       avisar("🌳 Seu açaizeiro começou a produzir frutos e foi para a Coleção! Uma nova semente foi plantada no vaso.");
       mostrarAba("colecao");
@@ -158,6 +164,7 @@
     const { ok, dados } = await postJSON("/api/plantio/cuidado", { cuidado: id });
     renderizarPlantio(dados.estado);
     avisarVaso(ok ? "" : dados.erro, !ok);
+    receberProgresso(dados);
   }
 
   botoesCuidado.forEach((botao) => botao.addEventListener("click", (evento) => {
@@ -191,6 +198,7 @@
   const moedas = document.getElementById("moedas");
   const totalColheitas = document.getElementById("total-colheitas");
   const modalColheita = document.getElementById("modal-colheita");
+  const botaoColherTudo = document.getElementById("colher-tudo");
   ligarModal(modalColheita);
 
   let colecao = lerJSON("colecao-inicial");
@@ -223,6 +231,9 @@
     const prontas = colecao.arvores.filter((a) => a.frutos > 0).length;
     selo.textContent = prontas;
     selo.hidden = prontas === 0;
+    // Melhoria Mutirão da colheita: um botão colhe todas as árvores com frutos.
+    botaoColherTudo.hidden = !(colecao.colher_tudo && prontas > 0);
+    botaoColherTudo.disabled = false;
 
     grade.replaceChildren(...colecao.arvores.map((arvore) => {
       const cartao = modelo.content.firstElementChild.cloneNode(true);
@@ -265,15 +276,39 @@
         return;
       }
       aviso.hidden = true;
-      document.getElementById("colheita-recompensa").textContent =
-        `Você colheu ${dados.frutos_colhidos} fruto(s) e ganhou ${dados.moedas_ganhas} 🪙`;
-      document.getElementById("colheita-curiosidade").textContent = dados.curiosidade;
-      modalColheita.hidden = false;
+      mostrarColheita(`Você colheu ${dados.frutos_colhidos} fruto(s) e ganhou ${dados.moedas_ganhas} 🪙`, dados);
     } catch (err) {
       console.error(err);
       botao.disabled = false;
     }
   }
+
+  function mostrarColheita(texto, dados) {
+    document.getElementById("colheita-recompensa").textContent = texto;
+    document.getElementById("colheita-curiosidade").textContent = dados.curiosidade;
+    modalColheita.hidden = false;
+    receberProgresso(dados);
+  }
+
+  botaoColherTudo.addEventListener("click", async () => {
+    botaoColherTudo.disabled = true; // evita clique duplo
+    try {
+      const { ok, dados } = await postJSON("/api/colecao/colher-tudo");
+      renderizarColecao(dados.colecao);
+      if (!ok) {
+        avisar(dados.erro, true);
+        return;
+      }
+      aviso.hidden = true;
+      mostrarColheita(
+        `Mutirão! Você colheu ${dados.arvores_colhidas} árvore(s), ${dados.frutos_colhidos} fruto(s), e ganhou ${dados.moedas_ganhas} 🪙`,
+        dados,
+      );
+    } catch (err) {
+      console.error(err);
+      botaoColherTudo.disabled = false;
+    }
+  });
 
   // Contagem regressiva local; ao nascer um fruto, busca o estado no servidor.
   setInterval(() => {
@@ -353,6 +388,7 @@
       avisarLoja(`✨ ${dados.comprada} agora está no nível ${dados.nivel}!`);
       renderizarColecao(dados.colecao);
       renderizarPlantio(dados.estado);
+      receberProgresso(dados);
     } catch (err) {
       console.error(err);
       botao.disabled = false;
@@ -360,6 +396,173 @@
   }
 
   renderizarLoja(loja);
+
+  // ---------- Progressão: nível, XP e conquistas ----------
+  const toasts = document.getElementById("toasts");
+  const gradeConquistas = document.getElementById("grade-conquistas");
+  const modeloConquista = document.getElementById("modelo-conquista");
+  const seloConquistas = document.getElementById("selo-conquistas");
+  let progresso = lerJSON("progresso-inicial");
+  let conquistasVistas = null; // conquistas já mostradas, para o selo de "nova"
+
+  function textoXP(p) {
+    return p.xp_proximo === null
+      ? `${p.xp} XP · nível máximo!`
+      : `${p.xp} / ${p.xp_proximo} XP · falta ${p.xp_proximo - p.xp} para ${p.proximo_titulo}`;
+  }
+
+  function porcentagemXP(p) {
+    if (p.xp_proximo === null) return 100;
+    return ((p.xp - p.xp_nivel) / (p.xp_proximo - p.xp_nivel)) * 100;
+  }
+
+  function renderizarProgresso(novo) {
+    progresso = novo;
+    document.getElementById("nivel-numero").textContent = progresso.nivel;
+    document.getElementById("nivel-titulo").textContent = progresso.titulo;
+    document.getElementById("barra-xp").style.width = `${porcentagemXP(progresso)}%`;
+    document.getElementById("selo-nivel").title = textoXP(progresso);
+    document.getElementById("painel-nivel-numero").textContent = progresso.nivel;
+    document.getElementById("painel-nivel-titulo").textContent = progresso.titulo;
+    document.getElementById("painel-barra-xp").style.width = `${porcentagemXP(progresso)}%`;
+    document.getElementById("painel-xp").textContent = textoXP(progresso);
+    atualizarMoedas(progresso.moedas);
+
+    const obtidas = progresso.conquistas.filter((c) => c.obtida).map((c) => c.id);
+    if (conquistasVistas === null) conquistasVistas = new Set(obtidas);
+    const novas = obtidas.filter((id) => !conquistasVistas.has(id)).length;
+    seloConquistas.textContent = novas;
+    seloConquistas.hidden = novas === 0;
+
+    gradeConquistas.replaceChildren(...progresso.conquistas.map((c) => {
+      const cartao = modeloConquista.content.firstElementChild.cloneNode(true);
+      cartao.classList.toggle("obtida", c.obtida);
+      cartao.querySelector(".conquista-icone").textContent = c.obtida ? c.icone : "🔒";
+      cartao.querySelector(".conquista-nome").textContent = c.nome;
+      cartao.querySelector(".conquista-descricao").textContent = c.descricao;
+      cartao.querySelector(".barra-conquista-preenchida").style.width = `${(c.atual / c.meta) * 100}%`;
+      cartao.querySelector(".conquista-status").textContent = c.obtida
+        ? `Conquistada! +${c.recompensa_moedas} 🪙`
+        : `${c.atual} / ${c.meta} · prêmio: ${c.recompensa_moedas} 🪙`;
+      return cartao;
+    }));
+
+    renderizarBannerEvento();
+  }
+
+  function mostrarNovidades(lista) {
+    lista = lista || [];
+    // Muitas de uma vez (ex.: conta antiga recalculada) cobririam a tela: junta o resto num aviso.
+    if (lista.length > 4) {
+      const resto = lista.length - 3;
+      lista = [...lista.slice(0, 3), { icone: "🏆", titulo: `E mais ${resto} novidades! Veja na aba Conquistas.` }];
+    }
+    lista.forEach((n) => {
+      const toast = document.createElement("div");
+      toast.className = `toast toast-${n.tipo || "aviso"}`;
+      const premio = n.recompensa_moedas ? ` +${n.recompensa_moedas} 🪙` : "";
+      toast.textContent = `${n.icone} ${n.titulo}${premio}`;
+      toasts.appendChild(toast);
+      setTimeout(() => toast.classList.add("saindo"), 4000);
+      setTimeout(() => toast.remove(), 4600);
+    });
+  }
+
+  function receberProgresso(dados) {
+    if (dados.progresso) renderizarProgresso(dados.progresso);
+    if (dados.novidades) mostrarNovidades(dados.novidades);
+  }
+
+  function marcarConquistasVistas() {
+    conquistasVistas = new Set(progresso.conquistas.filter((c) => c.obtida).map((c) => c.id));
+    seloConquistas.hidden = true;
+  }
+
+  async function carregarProgresso() {
+    try {
+      const resp = await fetch("/api/progresso");
+      if (resp.ok) {
+        renderizarProgresso(await resp.json());
+        marcarConquistasVistas();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  document.getElementById("selo-nivel").addEventListener("click", () => mostrarAba("conquistas"));
+
+  // ---------- Eventos educativos ----------
+  const banner = document.getElementById("banner-evento");
+  const modalEvento = document.getElementById("modal-evento");
+  const opcoesEvento = document.getElementById("opcoes-evento");
+  const resultadoEvento = document.getElementById("resultado-evento");
+  ligarModal(modalEvento);
+  let respondendo = false;
+
+  function renderizarBannerEvento() {
+    const evento = progresso.evento;
+    banner.hidden = !evento;
+    if (evento) document.getElementById("banner-evento-texto").textContent = `${evento.icone} ${evento.titulo}`;
+  }
+
+  function abrirEvento() {
+    const evento = progresso.evento;
+    if (!evento) return;
+    document.getElementById("evento-titulo").textContent = `${evento.icone} ${evento.titulo}`;
+    document.getElementById("evento-texto").textContent = evento.texto;
+    document.getElementById("evento-pergunta").textContent = evento.pergunta;
+    resultadoEvento.hidden = true;
+    opcoesEvento.replaceChildren(...evento.opcoes.map((texto, i) => {
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "opcao-evento";
+      botao.textContent = texto;
+      botao.addEventListener("click", () => responder(evento.id, i));
+      return botao;
+    }));
+    modalEvento.hidden = false;
+    opcoesEvento.firstElementChild.focus();
+  }
+
+  async function responder(id, resposta) {
+    if (respondendo) return;
+    respondendo = true;
+    const botoes = [...opcoesEvento.children];
+    botoes.forEach((b) => { b.disabled = true; });
+    try {
+      const { ok, dados } = await postJSON("/api/eventos/responder", { evento: id, resposta });
+      if (!ok) {
+        modalEvento.hidden = true;
+        avisarVaso(dados.erro, true);
+        receberProgresso(dados);
+        return;
+      }
+      botoes[dados.correta].classList.add("certa");
+      if (!dados.acertou) botoes[resposta].classList.add("errada");
+      const efeitos = Object.entries(dados.efeito || {}).map(([nome, valor]) => {
+        const n = estado.necessidades.find((x) => x.id === nome);
+        return n ? ` e ${n.icone} +${valor}%` : "";
+      }).join("");
+      document.getElementById("resultado-veredito").textContent = dados.acertou
+        ? `✅ Acertou! Você ganhou ${dados.recompensa_moedas} 🪙${efeitos}.`
+        : "❌ Não foi dessa vez, mas agora você já sabe:";
+      document.getElementById("resultado-explicacao").textContent = dados.explicacao;
+      resultadoEvento.hidden = false;
+      renderizarPlantio(dados.estado);
+      receberProgresso(dados);
+    } catch (err) {
+      console.error(err);
+      botoes.forEach((b) => { b.disabled = false; });
+    } finally {
+      respondendo = false;
+    }
+  }
+
+  banner.addEventListener("click", abrirEvento);
+  renderizarProgresso(progresso);
+  // Avisos do que foi ganho ao abrir a tela (ex.: conta antiga com progresso recalculado).
+  setTimeout(() => mostrarNovidades(lerJSON("novidades-iniciais")), 600);
 
   // ---------- Enciclopédia ----------
   const botaoLivro = document.getElementById("abrir-livro");

@@ -403,3 +403,128 @@ h1, h2, h3 { margin: 0 0 12px; }
   cursor: pointer;
   padding: 4px 0;
 }
+
+/* ---------- Nível e XP ---------- */
+.selo-nivel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 150px;
+  padding: 6px 12px;
+  border: 3px solid var(--roxo-acai);
+  border-radius: 14px;
+  background: var(--creme);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.selo-nivel:hover { filter: brightness(1.04); }
+.nivel-linha { font-size: .9rem; color: var(--roxo-acai); }
+.nivel-titulo { font-size: .8rem; color: var(--terra); font-weight: 600; }
+.barra-xp { width: 100%; height: 6px; background: var(--verde-claro); border-radius: 999px; overflow: hidden; }
+.barra-xp-preenchida { display: block; height: 100%; background: var(--roxo-acai); transition: width .4s; }
+
+/* ---------- Conquistas ---------- */
+.conquistas { padding-top: 16px; }
+.cartao-nivel {
+  background: var(--creme);
+  border: 4px solid var(--roxo-acai);
+  border-radius: 18px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.cartao-nivel-numero { margin: 0; color: var(--terra); font-weight: 600; }
+.cartao-nivel h2 { color: var(--roxo-acai); margin: 4px 0 10px; }
+.cartao-nivel .barra-preenchida { background: var(--roxo-acai); }
+.grade-conquistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cartao-conquista {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #eee;
+  border: 3px solid #bbb;
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: #666;
+}
+.cartao-conquista.obtida { background: var(--creme); border-color: var(--verde); color: var(--texto); }
+.conquista-icone { font-size: 2rem; }
+.cartao-conquista h3 { margin: 0; font-size: 1rem; }
+.cartao-conquista p { margin: 2px 0; font-size: .88rem; }
+.barra-conquista { height: 8px; background: #ddd; border-radius: 999px; overflow: hidden; margin: 4px 0; }
+.barra-conquista-preenchida { height: 100%; background: var(--verde); }
+.conquista-status { font-weight: 600; }
+
+/* ---------- Eventos educativos ---------- */
+.banner-evento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 8px;
+  padding: 10px 16px;
+  border: 3px solid #f9a825;
+  border-radius: 14px;
+  background: #fff8e1;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  animation: chamar 1.6s ease-in-out infinite;
+}
+.banner-evento-acao { color: var(--roxo-acai); }
+@keyframes chamar { 50% { box-shadow: 0 0 0 6px rgba(249, 168, 37, .35); } }
+@media (prefers-reduced-motion: reduce) {
+  .banner-evento, .necessidade.baixa .barra-necessidade { animation: none; }
+}
+.opcoes-evento { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.opcao-evento {
+  padding: 12px 14px;
+  border: 3px solid var(--verde-claro);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.opcao-evento:hover:not(:disabled) { border-color: var(--verde); }
+.opcao-evento:disabled { cursor: default; opacity: .7; }
+.opcao-evento.certa { border-color: var(--verde); background: var(--verde-claro); opacity: 1; }
+.opcao-evento.errada { border-color: var(--erro); background: #ffcdd2; opacity: 1; }
+.resultado-veredito { font-weight: 600; font-size: 1.05rem; }
+
+/* ---------- Avisos rápidos (toasts) ---------- */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(360px, calc(100vw - 32px));
+}
+.toast {
+  background: var(--creme);
+  border: 3px solid var(--verde);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .2);
+  animation: entrar .3s ease-out;
+  transition: opacity .5s, transform .5s;
+}
+.toast-nivel { border-color: var(--roxo-acai); }
+.toast.saindo { opacity: 0; transform: translateY(8px); }
+@keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
+
+@media (max-width: 640px) {
+  .barra-jogo { flex-wrap: wrap; gap: 8px; }
+  .selo-nivel { min-width: 0; flex: 1; }
+}
+
+.botao-colher-tudo { display: block; margin: 0 auto 16px; font-size: 1.1rem; }

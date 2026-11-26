@@ -8,6 +8,11 @@
     <span class="recurso" title="Moedas">🪙 <strong id="moedas">{{ colecao.moedas }}</strong></span>
     <span class="recurso" title="Colheitas realizadas">🧺 <strong id="total-colheitas">{{ colecao.colheitas }}</strong></span>
   </div>
+  <button type="button" class="selo-nivel" id="selo-nivel" title="Ver níveis e conquistas">
+    <span class="nivel-linha">⭐ Nível <strong id="nivel-numero">{{ progresso.nivel }}</strong></span>
+    <span class="nivel-titulo" id="nivel-titulo">{{ progresso.titulo }}</span>
+    <span class="barra-xp" aria-hidden="true"><span class="barra-xp-preenchida" id="barra-xp"></span></span>
+  </button>
   <button type="button" class="botao-ajuda" id="abrir-tutorial" title="Ver o tutorial" aria-label="Ver o tutorial">❔</button>
   <button type="button" class="livro" id="abrir-livro" data-planta="{{ planta.id }}" title="Enciclopédia">
     <img src="{{ url_for('static', filename='img/livro.svg') }}" alt="Enciclopédia">
@@ -20,9 +25,16 @@
     🌳 Coleção <span class="selo" id="selo-colecao" hidden></span>
   </button>
   <button type="button" class="aba" role="tab" data-aba="loja" aria-selected="false">🛒 Loja</button>
+  <button type="button" class="aba" role="tab" data-aba="conquistas" aria-selected="false">
+    🏆 Conquistas <span class="selo" id="selo-conquistas" hidden></span>
+  </button>
 </nav>
 
 <section class="cenario" id="aba-vaso" role="tabpanel">
+  <button type="button" class="banner-evento" id="banner-evento" hidden>
+    <span id="banner-evento-texto"></span>
+    <span class="banner-evento-acao">Responder ›</span>
+  </button>
   <div class="info-estagio">
     <p class="contador-estagio" id="contador-estagio">Estágio {{ estado.estagio_indice + 1 }} de {{ estado.total_estagios }}</p>
     <h1 class="nome-estagio" id="nome-estagio">{{ estado.estagio.nome }}</h1>
@@ -74,6 +86,7 @@
   <p class="colecao-vazia" id="colecao-vazia">
     Sua coleção ainda está vazia. Cuide do açaizeiro no vaso até ele produzir frutos!
   </p>
+  <button type="button" class="botao botao-colher-tudo" id="colher-tudo" hidden>🤝 Colher todas as árvores</button>
   <div class="grade-arvores" id="grade-arvores"></div>
 </section>
 
@@ -86,6 +99,29 @@
     {% endfor %}
   </div>
 </section>
+
+<section class="conquistas" id="aba-conquistas" role="tabpanel" hidden>
+  <article class="cartao-nivel">
+    <p class="cartao-nivel-numero">⭐ Nível <strong id="painel-nivel-numero">{{ progresso.nivel }}</strong></p>
+    <h2 id="painel-nivel-titulo">{{ progresso.titulo }}</h2>
+    <div class="barra-progresso"><div class="barra-preenchida" id="painel-barra-xp"></div></div>
+    <p class="texto-progresso" id="painel-xp"></p>
+    <p class="dica">Você ganha experiência clicando, cuidando, colhendo, comprando e respondendo os eventos da várzea.</p>
+  </article>
+  <div class="grade-conquistas" id="grade-conquistas"></div>
+</section>
+
+<template id="modelo-conquista">
+  <article class="cartao-conquista">
+    <span class="conquista-icone"></span>
+    <div>
+      <h3 class="conquista-nome"></h3>
+      <p class="conquista-descricao"></p>
+      <div class="barra-conquista"><div class="barra-conquista-preenchida"></div></div>
+      <p class="conquista-status"></p>
+    </div>
+  </article>
+</template>
 
 <template id="modelo-melhoria">
   <article class="cartao-melhoria">
@@ -115,6 +151,27 @@
 <script id="colecao-inicial" type="application/json">{{ colecao | tojson }}</script>
 <script id="loja-inicial" type="application/json">{{ loja | tojson }}</script>
 <script id="tutorial-dados" type="application/json">{{ tutorial | tojson }}</script>
+<script id="progresso-inicial" type="application/json">{{ progresso | tojson }}</script>
+<script id="novidades-iniciais" type="application/json">{{ novidades | tojson }}</script>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal-evento" hidden>
+  <div class="modal-fundo" data-fechar></div>
+  <article class="pagina-livro pagina-evento" role="dialog" aria-modal="true" aria-labelledby="evento-titulo">
+    <button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>
+    <p class="livro-cabecalho">📢 Evento na várzea</p>
+    <h2 id="evento-titulo"></h2>
+    <p id="evento-texto"></p>
+    <h3 id="evento-pergunta"></h3>
+    <div class="opcoes-evento" id="opcoes-evento"></div>
+    <div class="resultado-evento" id="resultado-evento" hidden>
+      <p class="resultado-veredito" id="resultado-veredito"></p>
+      <p id="resultado-explicacao"></p>
+      <button type="button" class="botao" data-fechar>Continuar</button>
+    </div>
+  </article>
+</div>
 
 <div class="tutorial" id="tutorial" hidden>
   <div class="tutorial-fundo"></div>

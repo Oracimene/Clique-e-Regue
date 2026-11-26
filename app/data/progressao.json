@@ -1,0 +1,45 @@
+{
+  "xp_por_acao": {
+    "cliques": 1,
+    "cuidados": 2,
+    "estagios": 10,
+    "arvores": 40,
+    "colheitas": 5,
+    "frutos": 1,
+    "compras": 10,
+    "eventos_respondidos": 5,
+    "eventos_acertados": 10
+  },
+  "niveis": [
+    {"nivel": 1, "titulo": "Semente curiosa", "xp": 0, "recompensa_moedas": 0},
+    {"nivel": 2, "titulo": "Broto da várzea", "xp": 30, "recompensa_moedas": 10},
+    {"nivel": 3, "titulo": "Muda vigorosa", "xp": 100, "recompensa_moedas": 15},
+    {"nivel": 4, "titulo": "Aprendiz de peconha", "xp": 220, "recompensa_moedas": 20},
+    {"nivel": 5, "titulo": "Cacho carregado", "xp": 400, "recompensa_moedas": 30},
+    {"nivel": 6, "titulo": "Rasa cheia", "xp": 650, "recompensa_moedas": 40},
+    {"nivel": 7, "titulo": "Coração do açaizal", "xp": 1000, "recompensa_moedas": 60},
+    {"nivel": 8, "titulo": "Lenda da várzea", "xp": 1500, "recompensa_moedas": 100}
+  ],
+  "conquistas": [
+    {"id": "maos_a_terra", "nome": "Mãos à terra", "icone": "🌱", "contador": "cliques", "meta": 10,
+     "recompensa_moedas": 5, "descricao": "Clique 10 vezes na planta."},
+    {"id": "clique_incansavel", "nome": "Clique incansável", "icone": "👆", "contador": "cliques", "meta": 300,
+     "recompensa_moedas": 20, "descricao": "Clique 300 vezes na planta."},
+    {"id": "carinho", "nome": "Carinho com a planta", "icone": "💧", "contador": "cuidados", "meta": 20,
+     "recompensa_moedas": 10, "descricao": "Use 20 ações de cuidado."},
+    {"id": "primeiro_acaizeiro", "nome": "Primeiro açaizeiro", "icone": "🌴", "contador": "arvores", "meta": 1,
+     "recompensa_moedas": 15, "descricao": "Leve uma árvore para a coleção."},
+    {"id": "acaizal", "nome": "Açaizal crescendo", "icone": "🌳", "contador": "arvores", "meta": 3,
+     "recompensa_moedas": 30, "descricao": "Tenha 3 árvores na coleção."},
+    {"id": "primeira_colheita", "nome": "Primeira colheita", "icone": "🧺", "contador": "colheitas", "meta": 1,
+     "recompensa_moedas": 10, "descricao": "Colha frutos pela primeira vez."},
+    {"id": "rasa_cheia", "nome": "Rasa cheia", "icone": "🫐", "contador": "frutos", "meta": 30,
+     "recompensa_moedas": 25, "descricao": "Colha 30 frutos no total."},
+    {"id": "primeira_melhoria", "nome": "Primeira melhoria", "icone": "🛒", "contador": "compras", "meta": 1,
+     "recompensa_moedas": 10, "descricao": "Compre uma melhoria na loja."},
+    {"id": "curioso", "nome": "Curioso da floresta", "icone": "📢", "contador": "eventos_respondidos", "meta": 3,
+     "recompensa_moedas": 10, "descricao": "Responda 3 eventos educativos."},
+    {"id": "sabe_tudo", "nome": "Sabe tudo de açaí", "icone": "🎓", "contador": "eventos_acertados", "meta": 8,
+     "recompensa_moedas": 40, "descricao": "Acerte 8 perguntas dos eventos."}
+  ]
+}

@@ -28,7 +28,7 @@ def item(loja, melhoria_id):
 def test_loja_lista_melhorias_com_preco_e_nivel(cliente):
     loja = cliente.get("/api/loja").get_json()
     assert loja["moedas"] == 0
-    assert [m["id"] for m in loja["melhorias"]] == ["terra_preta", "irrigacao", "peconha", "manejo"]
+    assert [m["id"] for m in loja["melhorias"]] == ["terra_preta", "irrigacao", "peconha", "manejo", "abelhas", "mutirao"]
     terra = item(loja, "terra_preta")
     assert (terra["nivel"], terra["nivel_maximo"], terra["preco"]) == (0, 3, 20)
     assert terra["educativo"]
@@ -44,10 +44,10 @@ def test_comprar_desconta_moedas_e_sobe_nivel(cliente, dar_moedas):
     resp = comprar(cliente, "terra_preta")
     assert resp.status_code == 200
     loja = resp.get_json()["loja"]
-    assert loja["moedas"] == 80
+    assert loja["moedas"] == 80 + 10  # +10 da conquista "Primeira melhoria"
     assert item(loja, "terra_preta")["nivel"] == 1
     assert item(loja, "terra_preta")["preco"] == 50
-    assert cliente.get("/api/loja").get_json()["moedas"] == 80  # persistiu
+    assert cliente.get("/api/loja").get_json()["moedas"] == 90  # persistiu
 
 
 def test_sem_moedas_suficientes_e_recusado(cliente, dar_moedas):
@@ -67,7 +67,8 @@ def test_nivel_maximo_e_recusado(cliente, dar_moedas):
     assert resp.status_code == 400
     assert "máximo" in resp.get_json()["erro"]
     loja = resp.get_json()["loja"]
-    assert loja["moedas"] == 1000 - 15 - 40 - 90
+    # 3 compras, +10 da conquista "Primeira melhoria" e +10 do nível 2 (30 de XP).
+    assert loja["moedas"] == 1000 - 15 - 40 - 90 + 10 + 10
     assert item(loja, "irrigacao")["preco"] is None
 
 
@@ -140,3 +141,67 @@ def test_peconha_e_manejo_melhoram_a_colheita(app, cliente, relogio, dar_moedas)
     resp = colher(cliente, arvore["id"]).get_json()
     assert resp["frutos_colhidos"] == 6
     assert resp["moedas_ganhas"] == 6 * 3  # 2 por fruto + 1 da peconha
+
+
+# ---------- Melhorias novas: abelhas e mutirão ----------
+
+def criar_arvores(app, quantidade, frutos=5):
+    """Coloca árvores direto na coleção do jogador de teste."""
+    from app.models import Arvore
+    with app.app_context():
+        agora = main._agora()
+        for _ in range(quantidade):
+            db.session.add(Arvore(user_id=1, planta_id="acai", frutos=frutos, atualizado_em=agora))
+        db.session.commit()
+
+
+def test_abelhas_fazem_frutos_nascerem_mais_rapido(app, cliente, relogio, dar_moedas):
+    arvore = levar_ate_a_colecao(app, cliente)
+    dar_moedas(35)
+    assert comprar(cliente, "abelhas").status_code == 200
+    colher(cliente, arvore["id"])
+    tempo = cliente.get("/api/colecao").get_json()["arvores"][0]["segundos_para_proximo"]
+    assert tempo == round(30 * 0.85)  # 26s em vez de 30s
+    relogio(25)
+    assert colher(cliente, arvore["id"]).status_code == 400
+    relogio(1)
+    assert colher(cliente, arvore["id"]).get_json()["frutos_colhidos"] == 1
+
+
+def test_colher_tudo_precisa_do_mutirao(app, cliente):
+    criar_arvores(app, 2)
+    resp = cliente.post("/api/colecao/colher-tudo")
+    assert resp.status_code == 400
+    assert "Mutirão" in resp.get_json()["erro"]
+    assert resp.get_json()["colecao"]["colher_tudo"] is False
+    assert all(a["frutos"] == 5 for a in resp.get_json()["colecao"]["arvores"])
+
+
+def test_mutirao_colhe_todas_as_arvores_de_uma_vez(app, cliente, relogio, dar_moedas):
+    criar_arvores(app, 3)
+    criar_arvores(app, 1, frutos=0)  # árvore sem frutos fica de fora
+    dar_moedas(60)
+    loja = comprar(cliente, "mutirao").get_json()
+    assert item(loja["loja"], "mutirao")["preco"] is None  # um nível só
+    assert loja["colecao"]["colher_tudo"] is True
+
+    antes = cliente.get("/api/colecao").get_json()["moedas"]
+    resp = cliente.post("/api/colecao/colher-tudo")
+    assert resp.status_code == 200
+    dados = resp.get_json()
+    assert (dados["arvores_colhidas"], dados["frutos_colhidos"], dados["moedas_ganhas"]) == (3, 15, 30)
+    assert dados["curiosidade"]
+    bonus = sum(n["recompensa_moedas"] for n in dados["novidades"])
+    assert dados["colecao"]["moedas"] == antes + 30 + bonus
+    assert dados["colecao"]["colheitas"] == 3
+    assert all(a["frutos"] == 0 for a in dados["colecao"]["arvores"])
+    # Cada árvore conta como uma colheita para as conquistas.
+    assert any(n["titulo"] == "Conquista: Primeira colheita" for n in dados["novidades"])
+
+    vazio = cliente.post("/api/colecao/colher-tudo")
+    assert vazio.status_code == 400
+    assert "Nenhuma árvore" in vazio.get_json()["erro"]
+
+
+def test_colher_tudo_exige_login(app):
+    assert app.test_client().post("/api/colecao/colher-tudo").status_code == 302

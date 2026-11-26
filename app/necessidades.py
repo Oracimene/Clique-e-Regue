@@ -108,6 +108,12 @@ def crescer(valores, necessidades, economia=None):
     return novos, bonus
 
 
+def repor(valores, efeito, necessidades):
+    """Soma o efeito de um evento (ex.: {"agua": 30}) sem passar de 100."""
+    valores = normalizar(valores, necessidades)
+    return {k: _limitar(v + (efeito or {}).get(k, 0)) for k, v in valores.items()}
+
+
 def recarga_restante(ultimo_uso, agora, segundos):
     """Segundos inteiros que faltam para o cuidado poder ser usado de novo."""
     if ultimo_uso is None:

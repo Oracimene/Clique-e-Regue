@@ -58,7 +58,7 @@ def test_tutorial_do_jogo_e_valido_e_cobre_as_mecanicas():
     validar_passos(TUTORIAL)
     ids = [p["id"] for p in TUTORIAL]
     assert ids[0] == "boas_vindas" and ids[-1] == "fim"
-    for mecanica in ["planta", "progresso", "necessidades", "cuidados", "colecao", "loja", "enciclopedia"]:
+    for mecanica in ["planta", "progresso", "necessidades", "cuidados", "colecao", "loja", "progressao", "enciclopedia"]:
         assert mecanica in ids
     # O passo da planta é interativo: o jogador aprende clicando.
     assert next(p for p in TUTORIAL if p["id"] == "planta")["espera"] == "clique_planta"

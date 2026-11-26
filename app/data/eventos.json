@@ -1,0 +1,101 @@
+{
+  "cliques_entre_eventos": 25,
+  "eventos": [
+    {
+      "id": "chuva",
+      "titulo": "Chuva na várzea",
+      "icone": "🌧️",
+      "texto": "Começou a chover forte! Na Amazônia chove quase todo dia de dezembro a maio, e a água encheu o vaso do seu açaizeiro.",
+      "pergunta": "Como os paraenses chamam a época do ano em que mais chove?",
+      "opcoes": ["Verão amazônico", "Inverno amazônico", "Estação da seca"],
+      "correta": 1,
+      "explicacao": "No Pará, a época das chuvas é chamada de inverno amazônico, mesmo sendo quente. O verão amazônico é a época com menos chuva.",
+      "recompensa_moedas": 5,
+      "efeito": {"agua": 30}
+    },
+    {
+      "id": "mare",
+      "titulo": "Maré alta no rio",
+      "icone": "🌊",
+      "texto": "A maré subiu e alagou a várzea. Nas ilhas perto de Belém, isso acontece duas vezes por dia.",
+      "pergunta": "O que a água da maré deixa no solo das várzeas quando baixa?",
+      "opcoes": ["Sal, que queima as raízes", "Areia, que seca a terra", "Sedimentos, que deixam a terra fértil"],
+      "correta": 2,
+      "explicacao": "A maré traz sedimentos e restos de plantas que se depositam no solo e o deixam fértil. Por isso o açaí cresce tão bem nas várzeas.",
+      "recompensa_moedas": 5,
+      "efeito": {"nutrientes": 30}
+    },
+    {
+      "id": "sol",
+      "titulo": "Sol forte de agosto",
+      "icone": "☀️",
+      "texto": "No segundo semestre chove menos no Pará e o sol fica mais forte. Sua muda ganhou bastante luz hoje.",
+      "pergunta": "Qual é o melhor lugar para uma muda jovem de açaí?",
+      "opcoes": ["À meia-sombra, perto de árvores maiores", "No sol forte o dia inteiro", "Dentro de casa, sem luz"],
+      "correta": 0,
+      "explicacao": "Mudas jovens de açaí gostam de meia-sombra, como acontece na floresta embaixo das árvores maiores. Quando adulta, a palmeira aguenta o sol pleno.",
+      "recompensa_moedas": 5,
+      "efeito": {"luz": 30}
+    },
+    {
+      "id": "peconheiro",
+      "titulo": "Visita do peconheiro",
+      "icone": "🪢",
+      "texto": "Um peconheiro passou pelo açaizal. Com a peconha nos pés, ele sobe a palmeira para tirar os cachos.",
+      "pergunta": "Como o peconheiro sabe que o cacho de açaí está pronto para colher?",
+      "opcoes": ["Os frutos estão verdes e brilhantes", "Os frutos estão roxo-escuros, quase pretos", "Os frutos estão amarelos"],
+      "correta": 1,
+      "explicacao": "O açaí comum fica pronto quando os frutos estão roxo-escuros, quase pretos, e cobertos por um pozinho fosco.",
+      "recompensa_moedas": 10,
+      "efeito": {}
+    },
+    {
+      "id": "feira",
+      "titulo": "Madrugada na Feira do Açaí",
+      "icone": "🚤",
+      "texto": "Os barcos chegaram de madrugada à Feira do Açaí, em Belém, ao lado do Ver-o-Peso, trazendo frutos das ilhas.",
+      "pergunta": "Como se chama o cesto de palha usado para vender o açaí na feira?",
+      "opcoes": ["Cuia", "Tipiti", "Rasa"],
+      "correta": 2,
+      "explicacao": "O açaí é vendido em rasas, cestos de palha que também servem de medida. A cuia é a vasilha feita do fruto da cuieira, e o tipiti é usado para espremer a mandioca.",
+      "recompensa_moedas": 10,
+      "efeito": {}
+    },
+    {
+      "id": "passaros",
+      "titulo": "Pássaros no açaizal",
+      "icone": "🦜",
+      "texto": "Um bando de pássaros pousou no açaizal e comeu alguns frutos maduros.",
+      "pergunta": "Como os pássaros ajudam a floresta de açaí?",
+      "opcoes": ["Espalham as sementes pela floresta", "Comem as raízes das palmeiras", "Não têm nenhuma relação com o açaí"],
+      "correta": 0,
+      "explicacao": "Tucanos, sabiás e outras aves comem os frutos e soltam as sementes em outros lugares, ajudando novas palmeiras a nascer longe da planta mãe.",
+      "recompensa_moedas": 5,
+      "efeito": {"nutrientes": 15}
+    },
+    {
+      "id": "branqueamento",
+      "titulo": "Hora de bater o açaí",
+      "icone": "🔥",
+      "texto": "Na batedeira, antes de virar polpa, os frutos passam por um banho rápido em água quente: o branqueamento.",
+      "pergunta": "Para que serve o branqueamento dos frutos?",
+      "opcoes": ["Deixar o açaí mais doce", "Eliminar o barbeiro, que transmite a doença de Chagas", "Mudar a cor da polpa"],
+      "correta": 1,
+      "explicacao": "O banho em água quente elimina o barbeiro e o parasita da doença de Chagas que podem estar nos frutos. É uma regra de segurança das batedeiras.",
+      "recompensa_moedas": 10,
+      "efeito": {}
+    },
+    {
+      "id": "caroco",
+      "titulo": "Caroços da batedeira",
+      "icone": "🫘",
+      "texto": "Depois de bater o açaí, sobrou um monte de caroços na batedeira.",
+      "pergunta": "O que dá para fazer com os caroços de açaí?",
+      "opcoes": ["Adubo, biojoias e artesanato", "Nada, eles são lixo", "Comer como castanha"],
+      "correta": 0,
+      "explicacao": "Os caroços viram adubo, biojoias, artesanato e até energia em fornos. Aproveitar o caroço diminui o lixo da produção de açaí.",
+      "recompensa_moedas": 5,
+      "efeito": {"nutrientes": 20}
+    }
+  ]
+}

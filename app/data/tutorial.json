@@ -56,6 +56,14 @@
     "espera": null
   },
   {
+    "id": "progressao",
+    "titulo": "Níveis, conquistas e eventos",
+    "texto": "Tudo que você faz dá experiência. Suba de nível e complete conquistas para ganhar moedas. De vez em quando acontece um evento na várzea com uma pergunta sobre o açaí: acerte e ganhe prêmios!",
+    "alvo": "#selo-nivel",
+    "aba": null,
+    "espera": null
+  },
+  {
     "id": "enciclopedia",
     "titulo": "Enciclopédia",
     "texto": "No livro você descobre como plantar o açaí, suas etapas de crescimento e histórias da cultura paraense.",

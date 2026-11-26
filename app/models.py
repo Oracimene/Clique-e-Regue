@@ -86,6 +86,30 @@ class Tutorial(db.Model):
     finalizado_em = db.Column(db.DateTime, nullable=False)
 
 
+class Progresso(db.Model):
+    """XP, contadores de ações e o evento educativo que está esperando resposta."""
+
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    xp = db.Column(db.Integer, nullable=False, default=0)
+    # Último nível cuja recompensa já foi paga (evita pagar duas vezes).
+    nivel_recompensado = db.Column(db.Integer, nullable=False, default=1)
+    contadores = db.Column(db.JSON, nullable=False, default=dict)  # {"cliques": 10, ...}
+    evento_atual = db.Column(db.String(40), nullable=True)
+    eventos_vistos = db.Column(db.Integer, nullable=False, default=0)
+    cliques_desde_evento = db.Column(db.Integer, nullable=False, default=0)
+
+
+class Conquista(db.Model):
+    """Conquista ganha pelo jogador (cada uma só uma vez)."""
+
+    __table_args__ = (db.UniqueConstraint("user_id", "conquista_id"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    conquista_id = db.Column(db.String(40), nullable=False)
+    obtida_em = db.Column(db.DateTime, nullable=False)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
